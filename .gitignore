@@ -7,6 +7,26 @@ obj/
 installer/staging/
 installer/output/
 
+# 测试与覆盖率
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# 日志与本地发布
+*.log
+logs/
+releases/
+
+# IDE / 系统
+.cursor/
+Thumbs.db
+.DS_Store
+*.DotSettings.user
+
+# 构建产物兜底
+*.pdb
+
 # 内部设计/实现文档（本地保留，不纳入版本库）
 docs/
 CLAUDE.md

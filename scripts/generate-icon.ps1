@@ -45,6 +45,7 @@ try {
 
     foreach ($icon in $icons) { $icon.Dispose() }
     Write-Host "已生成: $OutputIco" -ForegroundColor Green
+    Write-Host "Presentation 项目通过 csproj Link 引用 assets/，无需再手动复制。" -ForegroundColor DarkGray
 }
 finally {
     $source.Dispose()
