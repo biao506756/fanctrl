@@ -1,0 +1,27 @@
+<UserControl x:Class="FanTuner.Presentation.Controls.FanCurveEditorControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinHeight="140">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                CornerRadius="6"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+            <Grid x:Name="ChartHost" ClipToBounds="True" Background="Transparent"
+                  MouseLeftButtonDown="ChartHost_MouseLeftButtonDown"
+                  MouseMove="ChartHost_MouseMove"
+                  MouseLeftButtonUp="ChartHost_MouseLeftButtonUp"
+                  MouseRightButtonDown="ChartHost_MouseRightButtonDown">
+                <Canvas x:Name="ChartCanvas" IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+        <TextBlock Grid.Row="1" x:Name="HintText" Margin="0,4,0,0" FontSize="10"
+                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                   Text="拖动圆点编辑 · 双击空白处添加 · 右键删除点"/>
+    </Grid>
+</UserControl>

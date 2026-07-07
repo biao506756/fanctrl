@@ -1,0 +1,102 @@
+<UserControl x:Class="FanTuner.Presentation.Views.HistoryPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:FanTuner.Presentation.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="历史趋势" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{Binding SummaryText}" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox Width="110" Margin="0,0,8,0"
+                          ItemsSource="{Binding WindowOptions}"
+                          SelectedItem="{Binding SelectedWindowOption}"
+                          DisplayMemberPath="Title"/>
+                <Button Content="导出汇总 CSV" Command="{Binding ExportSummaryCsvCommand}" Margin="0,0,6,0" Padding="10,4"/>
+                <Button Content="导出风扇明细" Command="{Binding ExportDetailedCsvCommand}" Padding="10,4"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Margin="0,0,4,4" Padding="8"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    CornerRadius="6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="CPU 温度 (°C)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
+                    <ctrl:MetricChartControl Grid.Row="1" Values="{Binding CpuTemperatureSeries}"
+                                             MinValue="30" MaxValue="100" ValueSuffix="°"
+                                             StrokeBrush="#89B4FA"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="0" Grid.Column="1" Margin="4,0,0,4" Padding="8"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    CornerRadius="6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="平均风扇转速 (RPM)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
+                    <ctrl:MetricChartControl Grid.Row="1" Values="{Binding FanRpmSeries}"
+                                             MinValue="0" MaxValue="3000" ValueSuffix=""
+                                             StrokeBrush="#94E2D5"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Grid.Column="0" Margin="0,4,4,0" Padding="8"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    CornerRadius="6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="平均风扇 PWM (%)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
+                    <ctrl:MetricChartControl Grid.Row="1" Values="{Binding FanDutySeries}"
+                                             MinValue="0" MaxValue="100" ValueSuffix="%"
+                                             StrokeBrush="#CBA6F7"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Grid.Column="1" Margin="4,4,0,0" Padding="8"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    CornerRadius="6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="CPU 功耗 (W)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
+                    <ctrl:MetricChartControl Grid.Row="1" Values="{Binding CpuPowerSeries}"
+                                             MinValue="0" MaxValue="200" ValueSuffix="W"
+                                             StrokeBrush="#FAB387"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

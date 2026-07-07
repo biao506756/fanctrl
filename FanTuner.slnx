@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FanTuner.Application/FanTuner.Application.csproj" />
+    <Project Path="src/FanTuner.Domain/FanTuner.Domain.csproj" />
+    <Project Path="src/FanTuner.HAL/FanTuner.HAL.csproj" />
+    <Project Path="src/FanTuner.Infrastructure/FanTuner.Infrastructure.csproj" />
+    <Project Path="src/FanTuner.Presentation/FanTuner.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FanTuner.Application.Tests/FanTuner.Application.Tests.csproj" />
+    <Project Path="tests/FanTuner.Domain.Tests/FanTuner.Domain.Tests.csproj" />
+    <Project Path="tests/FanTuner.HAL.Tests/FanTuner.HAL.Tests.csproj" />
+  </Folder>
+</Solution>

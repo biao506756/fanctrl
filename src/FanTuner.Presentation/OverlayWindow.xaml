@@ -1,0 +1,295 @@
+<Window x:Class="FanTuner.Presentation.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:FanTuner.Presentation.Controls"
+        Title="FanTuner Monitor"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        FontFamily="Microsoft YaHei UI, Segoe UI">
+    <Border x:Name="RootBorder"
+            Background="{StaticResource OverlayBackgroundBrush}"
+            BorderBrush="{DynamicResource SystemAccentColorPrimaryBrush}"
+            BorderThickness="1"
+            CornerRadius="6" Padding="0"
+            MouseLeftButtonDown="OnDragStart">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.45" Color="Black"/>
+        </Border.Effect>
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="紧凑条模式" Click="OnCompactMode"/>
+                <MenuItem Header="监控面板模式" Click="OnPanelMode"/>
+                <Separator/>
+                <MenuItem Header="透明度 70%" Click="OnOpacity70"/>
+                <MenuItem Header="透明度 85%" Click="OnOpacity85"/>
+                <MenuItem Header="透明度 100%" Click="OnOpacity100"/>
+                <Separator/>
+                <MenuItem Header="关闭浮窗" Click="OnCloseOverlay"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <Grid>
+            <!-- 紧凑条：游戏助手顶栏风格 -->
+            <Border x:Name="CompactPanel" Padding="10,7" CornerRadius="6">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="FanTuner" FontSize="10" FontWeight="Bold"
+                               Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Border Width="1" Height="14" Background="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Margin="0,0,10,0" Opacity="0.7"/>
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Run Text="{Binding CpuTemperatureLabel}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <Run Text=" " />
+                        <Run Text="{Binding CpuTemperature, StringFormat={}{0:F1}}" FontWeight="Bold"
+                             Foreground="{Binding CpuTemperature, Converter={StaticResource TemperatureBrush}}"/>
+                        <Run Text="°C" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                    </TextBlock>
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Run Text="CPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <Run Text="{Binding CpuClockDisplay}" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                    </TextBlock>
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Run Text="GPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <Run Text="{Binding GpuCoreDisplay}" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                    </TextBlock>
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Run Text="泵 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <Run Text="{Binding PumpSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource PumpBrush}"/>
+                    </TextBlock>
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <Run Text="均速 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <Run Text="{Binding AverageFanSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource FanRpmBrush}"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding CompactFanSummary}" FontSize="10"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 监控面板：AIDA64 / 游戏助手详细风格 -->
+            <StackPanel x:Name="PanelPanel" Visibility="Collapsed" MinWidth="360" MaxWidth="420" Margin="12,10">
+                <!-- 标题栏 -->
+                <Grid Margin="0,0,0,2">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="FanTuner" FontSize="13" FontWeight="Bold"
+                                   Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
+                        <TextBlock Text=" 硬件监控" FontSize="11"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,1"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding FanChannelCount, StringFormat={}{0} 路}" Style="{StaticResource OverlayMetricLabel}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding LastUpdateDisplay}" Style="{StaticResource OverlayMetricLabel}"
+                                   FontFamily="Consolas, Courier New" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource OverlayDivider}"/>
+
+                <!-- 处理器 -->
+                <TextBlock Text="处理器" Style="{StaticResource OverlaySectionTitle}"/>
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                        <TextBlock Text="{Binding CpuTemperatureLabel}" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding CpuTemperature, StringFormat={}{0:F1}°C}" FontSize="16" FontWeight="Bold"
+                                   Foreground="{Binding CpuTemperature, Converter={StaticResource TemperatureBrush}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="2,0">
+                        <TextBlock Text="CCD1" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding Ccd1Display}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="4,0,0,0">
+                        <TextBlock Text="CCD2" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding Ccd2Display}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <StackPanel Width="110" Margin="0,0,8,0">
+                        <TextBlock Text="Tctl/Tdie" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding TctlDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                    <StackPanel Width="110" Margin="0,0,8,0">
+                        <TextBlock Text="CPU 频率" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding CpuClockDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                    <StackPanel Width="110">
+                        <TextBlock Text="散热均速" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Style="{StaticResource OverlayMetricValue}">
+                            <Run Text="{Binding AverageFanSpeedDisplay}"/>
+                            <Run Text=" RPM" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontWeight="Normal"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Width="110">
+                        <TextBlock Text="水泵转速" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding PumpSpeedDisplay}" Foreground="{StaticResource PumpBrush}"
+                                   Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Style="{StaticResource OverlayDivider}"/>
+
+                <!-- 显卡 -->
+                <TextBlock Text="显卡" Style="{StaticResource OverlaySectionTitle}"/>
+                <Grid Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="核心温度" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding GpuCoreDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="热点温度" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding GpuHotspotDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="功耗" Style="{StaticResource OverlayMetricLabel}"/>
+                        <TextBlock Text="{Binding GpuPowerDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource OverlayDivider}"/>
+
+                <!-- 温度趋势 -->
+                <TextBlock Text="CCD 温度趋势" Style="{StaticResource OverlaySectionTitle}"/>
+                <Border Background="#40000000" CornerRadius="4" Height="56" Margin="0,0,0,2"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <ctrl:TemperatureChartControl Values="{Binding TemperatureHistory}"
+                                                  MinTemperature="30" MaxTemperature="100"/>
+                </Border>
+
+                <Border Style="{StaticResource OverlayDivider}"/>
+
+                <!-- 控制状态 -->
+                <Border Background="#35000000" CornerRadius="4" Padding="8,5" Margin="0,0,0,6">
+                    <Grid>
+                        <TextBlock Text="散热控制" Style="{StaticResource OverlayMetricLabel}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ControlSummary}" HorizontalAlignment="Right"
+                                   FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
+                    </Grid>
+                </Border>
+
+                <!-- 风扇列表 -->
+                <TextBlock Margin="0,0,0,4" FontSize="10" FontWeight="Bold"
+                           Foreground="{DynamicResource SystemAccentColorPrimaryBrush}">
+                    <Run Text="风扇状态"/>
+                    <Run Text="  " />
+                    <Run Text="{Binding ActiveFanCount}" Foreground="{StaticResource SuccessBrush}"/>
+                    <Run Text="/" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                    <Run Text="{Binding FanChannelCount}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                    <Run Text=" 在线" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontWeight="Normal"/>
+                </TextBlock>
+
+                <Grid Margin="0,0,0,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="52"/>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="72"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="设备" Style="{StaticResource OverlayMetricLabel}"/>
+                    <TextBlock Grid.Column="1" Text="转速" Style="{StaticResource OverlayMetricLabel}"/>
+                    <TextBlock Grid.Column="2" Text="PWM" Style="{StaticResource OverlayMetricLabel}"/>
+                    <TextBlock Grid.Column="3" Text="输出" Style="{StaticResource OverlayMetricLabel}"/>
+                </Grid>
+
+                <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Fans}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#30000000" CornerRadius="3" Padding="6,4" Margin="0,0,0,3"
+                                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPump}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource PumpBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="52"/>
+                                            <ColumnDefinition Width="40"/>
+                                            <ColumnDefinition Width="72"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" FontSize="10" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPump}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource PumpBrush}"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="1" Text="{Binding SpeedDisplay}" FontSize="10"
+                                                   FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   FontFamily="Consolas, Segoe UI">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource FanRpmBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPump}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource PumpBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="2" Text="{Binding DutyDisplay}" FontSize="10"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
+                                        <Grid Grid.Column="3" Height="6" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <Border Background="#50FFFFFF" CornerRadius="2" Opacity="0.25"/>
+                                            <Border CornerRadius="2" HorizontalAlignment="Left">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource SystemAccentColorPrimaryBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPump}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource PumpBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Border.Width>
+                                                    <MultiBinding Converter="{StaticResource DutyWidth}">
+                                                        <Binding RelativeSource="{RelativeSource AncestorType=Grid}" Path="ActualWidth"/>
+                                                        <Binding Path="DutyPercent"/>
+                                                    </MultiBinding>
+                                                </Border.Width>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <TextBlock Text="右键切换模式 · 拖动移动" FontSize="9"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           HorizontalAlignment="Right" Margin="0,6,0,0" Opacity="0.8"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

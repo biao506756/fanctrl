@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+.idea/
+installer/staging/
+installer/output/
+
+# 内部设计/实现文档（本地保留，不纳入版本库）
+docs/
+CLAUDE.md
