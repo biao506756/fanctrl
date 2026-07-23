@@ -47,21 +47,21 @@ public partial class App : System.Windows.Application
 
         {
 
+            // 仅警告，不阻断：app.manifest 已声明 requireAdministrator，
+            // 正常双击即提权；风扇 PWM/电源切换会优雅降级，WMI 信息面板无需管理员。
             System.Windows.MessageBox.Show(
 
-                "FanTuner 需要管理员权限才能读写主板风扇 PWM。\n\n" +
+                "FanTuner 未以管理员身份运行，主板风扇 PWM 读写与电源计划切换可能失败。\n\n" +
 
-                "请右键程序或快捷方式，选择「以管理员身份运行」。",
+                "如需完整功能，请右键程序或快捷方式，选择「以管理员身份运行」。\n" +
 
-                "需要管理员权限",
+                "硬件信息查看等其余功能不受影响。",
+
+                "提示：未获取管理员权限",
 
                 MessageBoxButton.OK,
 
-                MessageBoxImage.Warning);
-
-            Shutdown();
-
-            return;
+                MessageBoxImage.Information);
 
         }
 

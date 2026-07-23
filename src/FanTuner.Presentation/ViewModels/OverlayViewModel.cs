@@ -15,13 +15,47 @@ public sealed partial class OverlayViewModel : ObservableObject
 {
     private readonly ControlEngine _controlEngine;
     private readonly ProfileManager _profileManager;
+    private readonly AppSettingsService _settings;
 
-    public OverlayViewModel(ControlEngine controlEngine, ProfileManager profileManager)
+    public OverlayViewModel(
+        ControlEngine controlEngine,
+        ProfileManager profileManager,
+        AppSettingsService settings)
     {
         _controlEngine = controlEngine;
         _profileManager = profileManager;
+        _settings = settings;
         _controlEngine.StateUpdated += OnStateUpdated;
+        RefreshDisplayOptions();
     }
+
+    public void RefreshDisplayOptions()
+    {
+        ShowCpuClock = _settings.OverlayShowCpuClock;
+        ShowGpuTemp = _settings.OverlayShowGpuTemp;
+        ShowGpuPower = _settings.OverlayShowGpuPower;
+        ShowFanAverage = _settings.OverlayShowFanAverage;
+        ShowPump = _settings.OverlayShowPump;
+        ShowFanSummary = _settings.OverlayShowFanSummary;
+    }
+
+    [ObservableProperty]
+    private bool _showCpuClock = true;
+
+    [ObservableProperty]
+    private bool _showGpuTemp = true;
+
+    [ObservableProperty]
+    private bool _showGpuPower = true;
+
+    [ObservableProperty]
+    private bool _showFanAverage = true;
+
+    [ObservableProperty]
+    private bool _showPump = true;
+
+    [ObservableProperty]
+    private bool _showFanSummary = true;
 
     [ObservableProperty]
     private float _cpuTemperature;

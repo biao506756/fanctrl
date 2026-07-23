@@ -108,5 +108,5 @@ scripts/                    # build-installer.ps1, package.ps1, generate-icon.ps
 - [x] PawnIO install detection + guided download link
 - [x] Installer: Chinese UI, pre-install readme, config preservation on uninstall
 - [x] Startup scheduled task with `--minimized` + failure feedback
-- [ ] Plugin system wired into ControlEngine
+- [x] Plugin system wired into ControlEngine
 - [ ] RTSS / MSI Afterburner shared-memory integration

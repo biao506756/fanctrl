@@ -1,12 +1,28 @@
+using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using FanTuner.Domain.Enums;
 using FanTuner.Domain.ValueObjects;
+using FanTuner.Presentation.Models;
 using WpfPoint = System.Windows.Point;
 
 namespace FanTuner.Presentation.Controls;
+
+/// <summary>
+/// 多温度源混合编辑相关的路由事件参数：携带要添加/移除的温度源信息。
+/// </summary>
+public sealed class MixSourceRoutedEventArgs : RoutedEventArgs
+{
+    public MixSourceRoutedEventArgs(RoutedEvent routedEvent, object source) : base(routedEvent, source)
+    {
+    }
+
+    public TemperatureSourceMode Mode { get; init; }
+    public SourceMixItem? Item { get; init; }
+}
 
 public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
 {
@@ -31,9 +47,54 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             typeof(FanCurveEditorControl),
             new PropertyMetadata((byte)0, OnRedraw));
 
+    /// <summary>参与混合的温度源集合（来自 FanChannelViewModel.SourceMixItems）。全局曲线编辑器不绑定 → 混合区域折叠。</summary>
+    public static readonly DependencyProperty SourceMixItemsProperty =
+        DependencyProperty.Register(
+            nameof(SourceMixItems),
+            typeof(IEnumerable),
+            typeof(FanCurveEditorControl),
+            new PropertyMetadata(null));
+
+    /// <summary>可添加的混合源列表（来自 FanChannelViewModel.AvailableMixSources）。</summary>
+    public static readonly DependencyProperty AvailableMixSourcesProperty =
+        DependencyProperty.Register(
+            nameof(AvailableMixSources),
+            typeof(IEnumerable),
+            typeof(FanCurveEditorControl),
+            new PropertyMetadata(null));
+
+    /// <summary>曲线是否已启用多温度源混合（有至少一个混合源）。仅在此为 true 时显示混合区域，保证未启用时与原单源 UI 完全一致。</summary>
+    public static readonly DependencyProperty HasMixedSourceProperty =
+        DependencyProperty.Register(
+            nameof(HasMixedSource),
+            typeof(bool),
+            typeof(FanCurveEditorControl),
+            new PropertyMetadata(false));
+
     public static readonly RoutedEvent CurveChangedEvent =
         EventManager.RegisterRoutedEvent(
             nameof(CurveChanged),
+            RoutingStrategy.Bubble,
+            typeof(RoutedEventHandler),
+            typeof(FanCurveEditorControl));
+
+    public static readonly RoutedEvent AddMixSourceRequestedEvent =
+        EventManager.RegisterRoutedEvent(
+            nameof(AddMixSourceRequested),
+            RoutingStrategy.Bubble,
+            typeof(RoutedEventHandler),
+            typeof(FanCurveEditorControl));
+
+    public static readonly RoutedEvent RemoveMixSourceRequestedEvent =
+        EventManager.RegisterRoutedEvent(
+            nameof(RemoveMixSourceRequested),
+            RoutingStrategy.Bubble,
+            typeof(RoutedEventHandler),
+            typeof(FanCurveEditorControl));
+
+    public static readonly RoutedEvent ClearMixRequestedEvent =
+        EventManager.RegisterRoutedEvent(
+            nameof(ClearMixRequested),
             RoutingStrategy.Bubble,
             typeof(RoutedEventHandler),
             typeof(FanCurveEditorControl));
@@ -70,6 +131,42 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
     {
         get => (byte)GetValue(MinimumDutyFloorProperty);
         set => SetValue(MinimumDutyFloorProperty, value);
+    }
+
+    public IEnumerable? SourceMixItems
+    {
+        get => (IEnumerable?)GetValue(SourceMixItemsProperty);
+        set => SetValue(SourceMixItemsProperty, value);
+    }
+
+    public IEnumerable? AvailableMixSources
+    {
+        get => (IEnumerable?)GetValue(AvailableMixSourcesProperty);
+        set => SetValue(AvailableMixSourcesProperty, value);
+    }
+
+    public bool HasMixedSource
+    {
+        get => (bool)GetValue(HasMixedSourceProperty);
+        set => SetValue(HasMixedSourceProperty, value);
+    }
+
+    public event RoutedEventHandler AddMixSourceRequested
+    {
+        add => AddHandler(AddMixSourceRequestedEvent, value);
+        remove => RemoveHandler(AddMixSourceRequestedEvent, value);
+    }
+
+    public event RoutedEventHandler RemoveMixSourceRequested
+    {
+        add => AddHandler(RemoveMixSourceRequestedEvent, value);
+        remove => RemoveHandler(RemoveMixSourceRequestedEvent, value);
+    }
+
+    public event RoutedEventHandler ClearMixRequested
+    {
+        add => AddHandler(ClearMixRequestedEvent, value);
+        remove => RemoveHandler(ClearMixRequestedEvent, value);
     }
 
     private static void OnCurveChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -370,6 +467,31 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
     }
 
     private void RaiseCurveChanged() => RaiseEvent(new RoutedEventArgs(CurveChangedEvent, this));
+
+    // --- 多温度源混合交互 ---
+
+    private void DisableMixButton_Click(object sender, RoutedEventArgs e)
+        => RaiseEvent(new RoutedEventArgs(ClearMixRequestedEvent, this));
+
+    private void RemoveSourceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SourceMixItem item)
+            RaiseEvent(new MixSourceRoutedEventArgs(RemoveMixSourceRequestedEvent, this) { Item = item });
+    }
+
+    private void AddSourceButton_Click(object sender, RoutedEventArgs e)
+        => AddSourceComboBox.IsDropDownOpen = true;
+
+    private void AddSourceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AddSourceComboBox.SelectedItem is not TemperatureSourceOption option)
+            return;
+
+        RaiseEvent(new MixSourceRoutedEventArgs(AddMixSourceRequestedEvent, this) { Mode = option.Mode });
+
+        // 复位选择，便于再次添加同一/其他源
+        AddSourceComboBox.SelectedItem = null;
+    }
 
     private readonly record struct PlotRect(double Left, double Top, double Width, double Height);
 }

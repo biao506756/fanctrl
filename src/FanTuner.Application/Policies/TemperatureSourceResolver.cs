@@ -8,7 +8,10 @@ public readonly record struct TemperatureResolution(float Value, bool IsValid, s
 
 public sealed class TemperatureSourceResolver
 {
-    public TemperatureResolution Resolve(TemperatureSourceMode mode, TelemetrySnapshot snapshot)
+    public TemperatureResolution Resolve(
+        TemperatureSourceMode mode,
+        TelemetrySnapshot snapshot,
+        string? customSensorId = null)
     {
         return mode switch
         {
@@ -22,9 +25,11 @@ public sealed class TemperatureSourceResolver
             TemperatureSourceMode.MaxCpuGpu => ResolveMax(
                 FromCpuSnapshot(snapshot),
                 FromSensor(snapshot, FindGpuCore)),
-            TemperatureSourceMode.MaxAll => ResolveMaxAll(snapshot),
+            TemperatureSourceMode.MaxAll => ResolveAggregate(snapshot, AggregateKind.Max, "最高温"),
+            TemperatureSourceMode.MinAll => ResolveAggregate(snapshot, AggregateKind.Min, "最低温"),
+            TemperatureSourceMode.AverageAll => ResolveAggregate(snapshot, AggregateKind.Average, "平均温"),
             TemperatureSourceMode.Fixed => new TemperatureResolution(50f, true, "固定"),
-            TemperatureSourceMode.CustomSensor => FromCpuSnapshot(snapshot),
+            TemperatureSourceMode.CustomSensor => ResolveCustom(snapshot, customSensorId),
             _ => FromCpuSnapshot(snapshot)
         };
     }
@@ -45,6 +50,21 @@ public sealed class TemperatureSourceResolver
             : FromCpuSnapshot(snapshot);
     }
 
+    private static TemperatureResolution ResolveCustom(TelemetrySnapshot snapshot, string? customSensorId)
+    {
+        if (string.IsNullOrWhiteSpace(customSensorId))
+            return FromCpuSnapshot(snapshot);
+
+        var match = snapshot.Sensors.FirstOrDefault(s =>
+            s.Type == SensorType.Temperature
+            && (s.Identifier.Equals(customSensorId, StringComparison.OrdinalIgnoreCase)
+                || s.Name.Equals(customSensorId, StringComparison.OrdinalIgnoreCase)));
+
+        return match is { IsValid: true, Value: > 0 and < 110 }
+            ? new TemperatureResolution(match.Value, true, match.Name)
+            : FromCpuSnapshot(snapshot);
+    }
+
     private static TemperatureResolution ResolveMax(TemperatureResolution a, TemperatureResolution b)
     {
         if (!a.IsValid && !b.IsValid)
@@ -57,7 +77,12 @@ public sealed class TemperatureSourceResolver
         return a.Value >= b.Value ? a : b;
     }
 
-    private static TemperatureResolution ResolveMaxAll(TelemetrySnapshot snapshot)
+    private enum AggregateKind { Max, Min, Average }
+
+    private static TemperatureResolution ResolveAggregate(
+        TelemetrySnapshot snapshot,
+        AggregateKind kind,
+        string label)
     {
         var temps = snapshot.Sensors
             .Where(s => s is { Type: SensorType.Temperature, IsValid: true, Value: > 0 and < 110 })
@@ -67,7 +92,15 @@ public sealed class TemperatureSourceResolver
         if (temps.Count == 0)
             return FromCpuSnapshot(snapshot);
 
-        return new TemperatureResolution(temps.Max(), true, "最高温");
+        var value = kind switch
+        {
+            AggregateKind.Max => temps.Max(),
+            AggregateKind.Min => temps.Min(),
+            AggregateKind.Average => temps.Average(),
+            _ => temps.Max()
+        };
+
+        return new TemperatureResolution(value, true, label);
     }
 
     private static float? FindCpuPackage(IReadOnlyList<SensorReading> sensors)

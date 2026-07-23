@@ -65,11 +65,14 @@ public sealed class FanActuatorTests
         {
             FanControllers = controllers;
             SensorProviders = [];
+            LoadedPlugins = [];
             FanTachService = new NoOpFanTachService();
         }
 
+        public bool IsInitialized => true;
         public IReadOnlyList<IFanController> FanControllers { get; }
         public IReadOnlyList<ISensorProvider> SensorProviders { get; }
+        public IReadOnlyList<IFanTunerPlugin> LoadedPlugins { get; }
         public IFanTachService FanTachService { get; }
 
         public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

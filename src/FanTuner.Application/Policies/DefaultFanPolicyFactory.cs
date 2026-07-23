@@ -103,6 +103,10 @@ public static class DefaultFanPolicyFactory
 
         if (policy.Curve.CurvePoints.Count == 0)
             policy.Curve = CloneCurve(DefaultFanCurves.CreateBalancedCurve());
+
+        policy.CustomSensorId ??= string.Empty;
+        if (policy.TemperatureSource != TemperatureSourceMode.CustomSensor)
+            policy.CustomSensorId = string.Empty;
     }
 
     private static FanCurve CloneCurve(FanCurve source) => new()
@@ -111,6 +115,10 @@ public static class DefaultFanPolicyFactory
         MaxDuty = source.MaxDuty,
         Hysteresis = source.Hysteresis,
         StepSize = source.StepSize,
+        ResponseTime = source.ResponseTime,
+        AllowZeroRpm = source.AllowZeroRpm,
+        StopTemperature = source.StopTemperature,
+        StartTemperature = source.StartTemperature,
         CurvePoints = source.CurvePoints.ToList()
     };
 }

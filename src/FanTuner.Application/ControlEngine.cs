@@ -59,6 +59,13 @@ public sealed class ControlEngine : IAsyncDisposable
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         await _hardwareSession.InitializeAsync(cancellationToken);
+        if (_hardwareSession.LoadedPlugins.Count > 0)
+        {
+            _logger.LogInformation(
+                "Control engine attached {PluginCount} plugin(s)",
+                _hardwareSession.LoadedPlugins.Count);
+        }
+
         BuildZonesFromHardware();
         _profileManager.EnsureChannelPolicies(_zones.SelectMany(z => z.Fans));
         _capability = _capabilityEvaluator.Evaluate(_hardwareSession);

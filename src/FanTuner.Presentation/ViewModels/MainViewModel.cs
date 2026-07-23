@@ -86,6 +86,7 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<FanStatusViewModel> Fans { get; } = [];
     public ObservableCollection<SensorStatusViewModel> Sensors { get; } = [];
+    public ObservableCollection<SensorGroupViewModel> SensorGroups { get; } = [];
     public ObservableCollection<MetricStatusViewModel> PerformanceMetrics { get; } = [];
     public ObservableCollection<float> TemperatureHistory { get; } = [];
 
@@ -195,6 +196,7 @@ public partial class MainViewModel : ObservableObject
         policy.Mode = SelectedChannel.Mode;
         policy.ManualDuty = SelectedChannel.ManualDuty;
         policy.TemperatureSource = SelectedChannel.TemperatureSource;
+        policy.CustomSensorId = SelectedChannel.CustomSensorId?.Trim() ?? string.Empty;
         policy.MinimumDuty = SelectedChannel.MinimumDuty;
 
         if (SelectedChannel.Mode == ControlMode.Curve)
@@ -261,6 +263,7 @@ public partial class MainViewModel : ObservableObject
                 Mode = policy.Mode,
                 ManualDuty = policy.ManualDuty,
                 TemperatureSource = policy.TemperatureSource,
+                CustomSensorId = policy.CustomSensorId,
                 MinimumDuty = policy.MinimumDuty
             };
             vm.LoadCurve(policy.Curve);
@@ -277,6 +280,7 @@ public partial class MainViewModel : ObservableObject
         vm.Mode = policy.Mode;
         vm.ManualDuty = policy.ManualDuty;
         vm.TemperatureSource = policy.TemperatureSource;
+        vm.CustomSensorId = policy.CustomSensorId;
         vm.MinimumDuty = policy.MinimumDuty;
         vm.LoadCurve(policy.Curve);
         vm.RefreshEditorBindings();
@@ -513,16 +517,33 @@ public partial class MainViewModel : ObservableObject
             UpdatePerformanceDisplays(state.Metrics ?? []);
 
             Sensors.Clear();
-            foreach (var sensor in state.Sensors
-                         .Where(s => s.Type == SensorType.Temperature && s.Value is > 0 and < 110)
-                         .OrderByDescending(s => s.Value)
-                         .Take(10))
+            SensorGroups.Clear();
+
+            var temperatureSensors = state.Sensors
+                .Where(s => s.Type == SensorType.Temperature && s.Value is > 0 and < 110)
+                .OrderBy(s => s.HardwareName)
+                .ThenByDescending(s => s.Value)
+                .ToList();
+
+            foreach (var sensor in temperatureSensors.Take(24))
             {
                 Sensors.Add(new SensorStatusViewModel
                 {
+                    Identifier = sensor.Identifier,
+                    Group = string.IsNullOrWhiteSpace(sensor.HardwareName) ? "其他" : sensor.HardwareName,
                     Name = HardwareDisplayNames.FormatSensor(sensor.HardwareName, sensor.Name),
                     Value = sensor.Value
                 });
+            }
+
+            foreach (var group in Sensors
+                         .GroupBy(s => s.Group)
+                         .OrderBy(g => g.Key))
+            {
+                var vm = new SensorGroupViewModel { Name = group.Key };
+                foreach (var item in group.OrderByDescending(s => s.Value))
+                    vm.Sensors.Add(item);
+                SensorGroups.Add(vm);
             }
         });
     }
@@ -620,9 +641,17 @@ public sealed class FanStatusViewModel
 
 public sealed class SensorStatusViewModel
 {
+    public string Identifier { get; init; } = string.Empty;
+    public string Group { get; init; } = "其他";
     public required string Name { get; init; }
     public float Value { get; init; }
     public string ValueDisplay => $"{Value:F1}°C";
+}
+
+public sealed class SensorGroupViewModel
+{
+    public required string Name { get; init; }
+    public ObservableCollection<SensorStatusViewModel> Sensors { get; } = [];
 }
 
 public sealed class MetricStatusViewModel

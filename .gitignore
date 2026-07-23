@@ -17,6 +17,10 @@ coverage/
 *.log
 logs/
 releases/
+publish/
+
+# 误生成残留（Git Bash 可见但 Windows API 解析为 NUL 设备名，无法原生删除）
+/nul
 
 # IDE / 系统
 .cursor/

@@ -4,6 +4,8 @@ using FanTuner.Application.History;
 using FanTuner.Application.Policies;
 using FanTuner.Application.Profiles;
 using FanTuner.HAL;
+using FanTuner.HAL.Abstractions;
+using FanTuner.HAL.SystemInfo;
 using FanTuner.Infrastructure.Persistence;
 using FanTuner.Infrastructure.PluginLoading;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,8 +35,13 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IConfigRepository>(_ => new JsonConfigRepository(configPath));
         services.AddSingleton<IProfilePersistence, ProfilePersistenceService>();
-        services.AddSingleton<PluginLoader>(_ => new PluginLoader(pluginPath));
-        services.AddSingleton<IHardwareSession, HardwareSession>();
+        services.AddSingleton<IPluginLoader>(provider =>
+            new PluginLoader(pluginPath, provider.GetService<ILogger<PluginLoader>>()));
+        services.AddSingleton<IHardwareSession>(provider =>
+            new HardwareSession(
+                provider.GetRequiredService<IPluginLoader>(),
+                provider.GetService<ILogger<HardwareSession>>()));
+        services.AddSingleton<SystemInfoService>();
         services.AddSingleton<ProfileManager>();
         services.AddSingleton<SafetyPolicy>();
         services.AddSingleton<PumpSafetyPolicy>();

@@ -13,6 +13,12 @@ public sealed class AppConfiguration
     public double OverlayOpacity { get; set; } = 0.92;
     public double OverlayLeft { get; set; } = 100;
     public double OverlayTop { get; set; } = 100;
+    public bool OverlayShowCpuClock { get; set; } = true;
+    public bool OverlayShowGpuTemp { get; set; } = true;
+    public bool OverlayShowGpuPower { get; set; } = true;
+    public bool OverlayShowFanAverage { get; set; } = true;
+    public bool OverlayShowPump { get; set; } = true;
+    public bool OverlayShowFanSummary { get; set; } = true;
     public bool HasCompletedFirstRun { get; set; }
     public string FirstRunCompletedVersion { get; set; } = string.Empty;
     public List<ControlProfile> Profiles { get; set; } = [];

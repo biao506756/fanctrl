@@ -1,3 +1,6 @@
+using FanTuner.Domain.Enums;
+using FanTuner.Presentation.Controls;
+using FanTuner.Presentation.Models;
 using FanTuner.Presentation.Services;
 using FanTuner.Presentation.ViewModels;
 using System.Windows;
@@ -29,5 +32,37 @@ public partial class MainWindow : FluentWindow
     {
         if (DataContext is MainViewModel vm)
             vm.OnGlobalCurveChanged();
+    }
+
+    // --- 多温度源混合（T4） ---
+
+    private void ChannelCurveEditor_AddMixSourceRequested(object sender, RoutedEventArgs e)
+    {
+        if (e is MixSourceRoutedEventArgs args && DataContext is MainViewModel vm && vm.SelectedChannel is { } channel)
+            channel.AddMixSource(args.Mode);
+    }
+
+    private void ChannelCurveEditor_RemoveMixSourceRequested(object sender, RoutedEventArgs e)
+    {
+        if (e is MixSourceRoutedEventArgs args && DataContext is MainViewModel vm && vm.SelectedChannel is { } channel && args.Item is { } item)
+            channel.RemoveMixSource(item);
+    }
+
+    private void ChannelCurveEditor_ClearMixRequested(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.SelectedChannel is { } channel)
+            channel.ClearMix();
+    }
+
+    private void MixSourceToggle_Checked(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.SelectedChannel is { } channel)
+            channel.AddDefaultMixSource();
+    }
+
+    private void MixSourceToggle_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.SelectedChannel is { } channel)
+            channel.ClearMix();
     }
 }

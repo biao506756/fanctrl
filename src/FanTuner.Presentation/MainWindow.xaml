@@ -31,8 +31,20 @@
                         <MenuItem Header="紧凑条" Command="{Binding SetOverlayModeCompactCommand}"/>
                         <MenuItem Header="监控面板" Command="{Binding SetOverlayModePanelCommand}"/>
                     </MenuItem>
+                    <MenuItem Header="浮窗显示项">
+                        <MenuItem Header="CPU 频率" IsCheckable="True" IsChecked="{Binding OverlayShowCpuClock, Mode=TwoWay}"/>
+                        <MenuItem Header="GPU 温度" IsCheckable="True" IsChecked="{Binding OverlayShowGpuTemp, Mode=TwoWay}"/>
+                        <MenuItem Header="GPU 功耗" IsCheckable="True" IsChecked="{Binding OverlayShowGpuPower, Mode=TwoWay}"/>
+                        <MenuItem Header="风扇均速" IsCheckable="True" IsChecked="{Binding OverlayShowFanAverage, Mode=TwoWay}"/>
+                        <MenuItem Header="水泵转速" IsCheckable="True" IsChecked="{Binding OverlayShowPump, Mode=TwoWay}"/>
+                        <MenuItem Header="风扇摘要" IsCheckable="True" IsChecked="{Binding OverlayShowFanSummary, Mode=TwoWay}"/>
+                    </MenuItem>
                     <Separator/>
+                    <MenuItem Header="系统信息…" Command="{Binding ShowSystemInfoCommand}"/>
                     <MenuItem Header="硬件诊断…" Command="{Binding ShowDiagnosticsCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="优化电脑性能" Command="{Binding OptimizePerformanceCommand}"
+                              InputGestureText="高性能电源计划 + 激进风扇曲线"/>
                 </MenuItem>
                 <MenuItem Header="设置(_S)">
                     <MenuItem Header="开机时自动启动" IsCheckable="True" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"/>
@@ -65,15 +77,22 @@
                             Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1" CornerRadius="12" Padding="10,5">
-                        <StackPanel>
-                            <TextBlock Text="{Binding HardwareCapabilityText}"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="10"
-                                       HorizontalAlignment="Right"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0"/>
-                                <TextBlock Text="{Binding StatusText}"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11"/>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="{Binding HardwareCapabilityText}"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="10"
+                                           HorizontalAlignment="Right"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding StatusText}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11"/>
+                                </StackPanel>
                             </StackPanel>
+                            <ui:Button Content="⚡ 优化性能"
+                                       Command="{Binding ElementName=MainMenu, Path=DataContext.OptimizePerformanceCommand}"
+                                       Appearance="Primary"
+                                       Background="#FF6B35"
+                                       FontSize="11" FontWeight="SemiBold" Padding="10,4" Margin="0"/>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -299,7 +318,17 @@
                             <ComboBox ItemsSource="{Binding SelectedChannel.TemperatureSourceOptions}"
                                       SelectedItem="{Binding SelectedChannel.SelectedTemperatureSource}"
                                       DisplayMemberPath="Title" Margin="0,0,0,8"
-                                      IsEnabled="{Binding SelectedChannel.IsPump, Converter={StaticResource InverseBool}}"/>
+                                      IsEnabled="{Binding SelectedChannel.TemperatureSourceEnabled}"/>
+                            <CheckBox Content="混合温度源（多温度源加权驱动）" Margin="0,0,0,10"
+                                      IsChecked="{Binding SelectedChannel.HasMixedSource, Mode=OneWay}"
+                                      Checked="MixSourceToggle_Checked" Unchecked="MixSourceToggle_Unchecked"
+                                      Visibility="{Binding SelectedChannel.IsPump, Converter={StaticResource InverseBool}}"/>
+                            <TextBlock Text="指定传感器 ID" Style="{StaticResource CaptionText}"
+                                       Visibility="{Binding SelectedChannel.IsCustomSensor, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBox Text="{Binding SelectedChannel.CustomSensorId, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,0,8"
+                                     Visibility="{Binding SelectedChannel.IsCustomSensor, Converter={StaticResource BoolToVisibility}}"
+                                     ToolTip="填写传感器 Identifier 或名称（见实时概览分组）"/>
                             <TextBlock Text="手动 PWM" Style="{StaticResource CaptionText}"/>
                             <Slider Minimum="20" Maximum="100" Value="{Binding SelectedChannel.ManualDuty}" Margin="0,0,0,4"/>
                             <TextBlock Text="{Binding SelectedChannel.ManualDuty, StringFormat={}{0}%}" Margin="0,0,0,8"/>
@@ -324,12 +353,58 @@
                                                         Curve="{Binding SelectedChannel.EditingCurve, Mode=TwoWay}"
                                                         PreviewTemperature="{Binding CpuTemperature}"
                                                         MinimumDutyFloor="{Binding SelectedChannel.MinimumDuty}"
-                                                        CurveChanged="ChannelCurveEditor_CurveChanged"/>
+                                                        SourceMixItems="{Binding SelectedChannel.SourceMixItems}"
+                                                        AvailableMixSources="{Binding SelectedChannel.AvailableMixSources}"
+                                                        HasMixedSource="{Binding SelectedChannel.HasMixedSource}"
+                                                        CurveChanged="ChannelCurveEditor_CurveChanged"
+                                                        AddMixSourceRequested="ChannelCurveEditor_AddMixSourceRequested"
+                                                        RemoveMixSourceRequested="ChannelCurveEditor_RemoveMixSourceRequested"
+                                                        ClearMixRequested="ChannelCurveEditor_ClearMixRequested"/>
                             <TextBlock Text="{Binding SelectedChannel.CurvePreviewText}" FontSize="11" Margin="0,6,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             <TextBlock Text="{Binding SelectedChannel.CurveValidationMessage}" FontSize="10" Margin="0,4,0,0"
                                        Foreground="#FFFF6B6B"
                                        Visibility="{Binding SelectedChannel.HasCurveValidationError, Converter={StaticResource BoolToVisibility}}"/>
+
+                            <TextBlock Text="曲线响应" Style="{StaticResource SectionTitle}" Margin="0,12,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                    <TextBlock Text="迟滞 (°C)" Style="{StaticResource CaptionText}"/>
+                                    <Slider Minimum="0" Maximum="10" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                            Value="{Binding SelectedChannel.CurveHysteresis}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding SelectedChannel.CurveHysteresis, StringFormat={}{0:0.#} °C}" FontSize="11"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="3,0">
+                                    <TextBlock Text="平滑 (秒)" Style="{StaticResource CaptionText}"/>
+                                    <Slider Minimum="0" Maximum="15" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                            Value="{Binding SelectedChannel.CurveResponseSeconds}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding SelectedChannel.CurveResponseSeconds, StringFormat={}{0:0.#} s}" FontSize="11"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                                    <TextBlock Text="步进 PWM" Style="{StaticResource CaptionText}"/>
+                                    <Slider Minimum="0" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            Value="{Binding SelectedChannel.CurveStepSize}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding SelectedChannel.CurveStepSize, StringFormat={}{0}% / tick}" FontSize="11"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox Content="允许停转（0% RPM）" Margin="0,10,0,4"
+                                      IsChecked="{Binding SelectedChannel.CurveAllowZeroRpm}"/>
+                            <StackPanel Orientation="Horizontal"
+                                        Visibility="{Binding SelectedChannel.ShowStartStopSettings, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Width="140" Margin="0,0,12,0">
+                                    <TextBlock Text="停转温度 (°C)" Style="{StaticResource CaptionText}"/>
+                                    <TextBox Text="{Binding SelectedChannel.CurveStopTemperature, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Width="140">
+                                    <TextBlock Text="启转温度 (°C)" Style="{StaticResource CaptionText}"/>
+                                    <TextBox Text="{Binding SelectedChannel.CurveStartTemperature, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </ui:Card>
@@ -359,36 +434,40 @@
                                 <ctrl:TemperatureChartControl Values="{Binding TemperatureHistory}"
                                                               MinTemperature="30" MaxTemperature="100"/>
                             </Border>
-                            <TextBlock Grid.Row="2" Text="温度传感器" Style="{StaticResource SectionTitle}" Margin="0,10,0,6"/>
+                            <TextBlock Grid.Row="2" Text="温度传感器（按硬件分组）" Style="{StaticResource SectionTitle}" Margin="0,10,0,6"/>
                             <Grid Grid.Row="3">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Grid Margin="6,0,6,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="56"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="传感器" Style="{StaticResource TableHeader}"/>
-                                    <TextBlock Grid.Column="1" Text="温度" Style="{StaticResource TableHeader}" HorizontalAlignment="Right"/>
-                                </Grid>
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl ItemsSource="{Binding Sensors}">
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="220">
+                                    <ItemsControl ItemsSource="{Binding SensorGroups}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Style="{StaticResource ListRowBorder}">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="56"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TableCell}"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding ValueDisplay}" Style="{StaticResource TableValue}"
-                                                                   HorizontalAlignment="Right"
-                                                                   Foreground="{Binding Value, Converter={StaticResource TemperatureBrush}}"/>
-                                                    </Grid>
-                                                </Border>
+                                                <StackPanel Margin="0,0,0,8">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11"
+                                                               Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
+                                                               Margin="0,0,0,4"/>
+                                                    <ItemsControl ItemsSource="{Binding Sensors}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Style="{StaticResource ListRowBorder}">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="56"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TableCell}"
+                                                                                   ToolTip="{Binding Identifier}"/>
+                                                                        <TextBlock Grid.Column="1" Text="{Binding ValueDisplay}" Style="{StaticResource TableValue}"
+                                                                                   HorizontalAlignment="Right"
+                                                                                   Foreground="{Binding Value, Converter={StaticResource TemperatureBrush}}"/>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

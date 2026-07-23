@@ -8,7 +8,7 @@ namespace FanTuner.Application.Profiles;
 public static class ProfileConfigurationNormalizer
 {
     public const int LegacySchemaVersion = 1;
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     public static ProfileStoreData Normalize(ProfileStoreData input)
     {
@@ -51,6 +51,16 @@ public static class ProfileConfigurationNormalizer
         curve.MaxDuty = Math.Clamp(curve.MaxDuty, curve.MinDuty, (byte)100);
         curve.Hysteresis = Math.Max(0f, curve.Hysteresis);
         curve.StepSize = (byte)Math.Max(0, (int)curve.StepSize);
+        if (curve.ResponseTime < TimeSpan.Zero)
+            curve.ResponseTime = TimeSpan.Zero;
+
+        curve.StopTemperature = Math.Max(0f, curve.StopTemperature);
+        curve.StartTemperature = Math.Max(0f, curve.StartTemperature);
+        if (curve.AllowZeroRpm && curve.StopTemperature > 0 && curve.StartTemperature > 0
+            && curve.StartTemperature < curve.StopTemperature)
+        {
+            curve.StartTemperature = curve.StopTemperature;
+        }
 
         curve.CurvePoints = curve.CurvePoints
             .Where(p => p.DutyPercent is >= 0 and <= 100)

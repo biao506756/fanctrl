@@ -45,27 +45,32 @@
                              Foreground="{Binding CpuTemperature, Converter={StaticResource TemperatureBrush}}"/>
                         <Run Text="°C" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding ShowCpuClock, Converter={StaticResource BoolToVisibility}}">
                         <Run Text="CPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text="{Binding CpuClockDisplay}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding ShowGpuTemp, Converter={StaticResource BoolToVisibility}}">
                         <Run Text="GPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text="{Binding GpuCoreDisplay}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding ShowPump, Converter={StaticResource BoolToVisibility}}">
                         <Run Text="泵 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text="{Binding PumpSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource PumpBrush}"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding ShowFanAverage, Converter={StaticResource BoolToVisibility}}">
                         <Run Text="均速 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text="{Binding AverageFanSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource FanRpmBrush}"/>
                     </TextBlock>
                     <TextBlock Text="{Binding CompactFanSummary}" FontSize="10"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+                               VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding ShowFanSummary, Converter={StaticResource BoolToVisibility}}"/>
                 </StackPanel>
             </Border>
 
@@ -155,7 +160,8 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="功耗" Style="{StaticResource OverlayMetricLabel}"/>
-                        <TextBlock Text="{Binding GpuPowerDisplay}" Style="{StaticResource OverlayMetricValue}"/>
+                        <TextBlock Text="{Binding GpuPowerDisplay}" Style="{StaticResource OverlayMetricValue}"
+                                   Visibility="{Binding ShowGpuPower, Converter={StaticResource BoolToVisibility}}"/>
                     </StackPanel>
                 </Grid>
 

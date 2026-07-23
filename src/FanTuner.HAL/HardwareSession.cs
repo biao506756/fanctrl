@@ -2,6 +2,7 @@ using FanTuner.HAL.Abstractions;
 using FanTuner.HAL.Providers;
 using FanTuner.HAL.Tach;
 using LibreHardwareMonitor.Hardware;
+using Microsoft.Extensions.Logging;
 
 namespace FanTuner.HAL;
 
@@ -15,24 +16,37 @@ public sealed class HardwareSession : IHardwareSession
         IsControllerEnabled = true,
         IsStorageEnabled = false,
         IsNetworkEnabled = false,
-        IsMemoryEnabled = false,
+        IsMemoryEnabled = true,
         IsPsuEnabled = false
     };
 
+    private readonly IPluginLoader? _pluginLoader;
+    private readonly ILogger<HardwareSession> _logger;
     private readonly List<IFanController> _fanControllers = [];
     private readonly List<ISensorProvider> _sensorProviders = [];
+    private readonly List<IFanTunerPlugin> _loadedPlugins = [];
     private FanTachService? _fanTachService;
     private bool _initialized;
 
+    public HardwareSession(
+        IPluginLoader? pluginLoader = null,
+        ILogger<HardwareSession>? logger = null)
+    {
+        _pluginLoader = pluginLoader;
+        _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareSession>.Instance;
+    }
+
+    public bool IsInitialized => _initialized;
     public IReadOnlyList<IFanController> FanControllers => _fanControllers;
     public IReadOnlyList<ISensorProvider> SensorProviders => _sensorProviders;
+    public IReadOnlyList<IFanTunerPlugin> LoadedPlugins => _loadedPlugins;
     public IFanTachService FanTachService => _fanTachService
         ?? throw new InvalidOperationException("Hardware session is not initialized.");
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (_initialized)
-            return Task.CompletedTask;
+            return;
 
         _computer.Open();
         _fanTachService = new FanTachService(_computer);
@@ -42,7 +56,32 @@ public sealed class HardwareSession : IHardwareSession
             DetectControllers(hardware);
 
         _initialized = true;
-        return Task.CompletedTask;
+
+        await AttachPluginsAsync(cancellationToken);
+    }
+
+    private async Task AttachPluginsAsync(CancellationToken cancellationToken)
+    {
+        if (_pluginLoader is null)
+            return;
+
+        var plugins = await _pluginLoader.LoadPluginsAsync(cancellationToken);
+        foreach (var plugin in plugins)
+        {
+            var sensors = plugin.GetSensorProviders();
+            var controllers = plugin.GetFanControllers();
+
+            _sensorProviders.AddRange(sensors);
+            _fanControllers.AddRange(controllers);
+            _loadedPlugins.Add(plugin);
+
+            _logger.LogInformation(
+                "Attached plugin {Name} v{Version} ({SensorCount} sensors, {ControllerCount} controllers)",
+                plugin.Name,
+                plugin.Version,
+                sensors.Count,
+                controllers.Count);
+        }
     }
 
     private void DetectControllers(IHardware hardware)
@@ -55,12 +94,12 @@ public sealed class HardwareSession : IHardwareSession
             _fanControllers.Add(controller);
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         foreach (var controller in _fanControllers)
-            controller.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            await controller.DisposeAsync();
 
-        _computer.Close();
-        return ValueTask.CompletedTask;
+        if (_initialized)
+            _computer.Close();
     }
 }

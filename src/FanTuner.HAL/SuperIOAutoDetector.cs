@@ -1,5 +1,6 @@
 using FanTuner.HAL.Abstractions;
 using FanTuner.HAL.Controllers;
+using FanTuner.HAL.Profiles;
 using FanTuner.HAL.Tach;
 using LibreHardwareMonitor.Hardware;
 
@@ -51,6 +52,18 @@ public static class SuperIOAutoDetector
 
         return hardware.SubHardware.Any(HasFanControls);
     }
+
+    /// <summary>
+    /// Resolves a data-driven board profile for the detected motherboard model.
+    /// Prefer this over LHM auto-detection when a verified JSON profile exists;
+    /// returns <c>null</c> to fall back to the existing LHM auto-detection path.
+    /// </summary>
+    /// <remarks>
+    /// 当前为数据驱动映射源，尚未被控制器消费，仅作能力验证。控制器仍走 legacy
+    /// <c>MotherboardFanProfiles</c> + LHM 自动探测；接入控制器排期见 T6。
+    /// </remarks>
+    public static BoardProfile? TryResolveBoardProfile(string? boardModel)
+        => BoardProfileLoader.TryGet(boardModel);
 
     public static bool TryMatchChipId(ushort chipId, out string chipName)
     {

@@ -24,6 +24,11 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddTransient<HardwareDiagnosticsWindow>();
+
+        // System Info (SystemInfoService registered in Infrastructure with shared HardwareSession)
+        services.AddSingleton<SystemInfoViewModel>();
+        services.AddTransient<SystemInfoWindow>();
+
         return services;
     }
 }

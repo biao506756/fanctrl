@@ -1,0 +1,27 @@
+{
+  "boardModel": "ASUS ROG STRIX B550-F GAMING (WI-FI)",
+  "chip": "Nuvoton NCT6798D",
+  "channels": [
+    {
+      "name": "CPU_FAN",
+      "sensorId": "/amdcpu/0/temperature/0",
+      "minDuty": 20,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    },
+    {
+      "name": "CHA_FAN1",
+      "sensorId": "/motherboard/0/temperature/0",
+      "minDuty": 20,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    },
+    {
+      "name": "CHA_FAN2",
+      "sensorId": null,
+      "minDuty": 20,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    }
+  ]
+}

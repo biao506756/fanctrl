@@ -1,4 +1,5 @@
 using FanTuner.Domain.Enums;
+using FanTuner.Domain.Services;
 using FanTuner.HAL.Abstractions;
 using FanTuner.HAL.Profiles;
 using FanTuner.HAL.Tach;
@@ -246,7 +247,7 @@ public abstract class LhmFanControllerBase : IFanController
 
 
 
-        var clamped = (float)Math.Clamp((int)dutyPercent, 20, 100);
+        var clamped = (float)FanDutyLimits.Clamp(dutyPercent);
 
         _bindings[fanIndex].Control.SetSoftware(clamped);
 

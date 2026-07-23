@@ -1,0 +1,27 @@
+{
+  "boardModel": "MSI MAG B550M MORTAR WIFI (MS-7C94)",
+  "chip": "Nuvoton NCT6797D",
+  "channels": [
+    {
+      "name": "CPU_FAN",
+      "sensorId": "/amdcpu/0/temperature/0",
+      "minDuty": 30,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    },
+    {
+      "name": "SYS_FAN1",
+      "sensorId": "/motherboard/0/temperature/0",
+      "minDuty": 25,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    },
+    {
+      "name": "SYS_FAN2",
+      "sensorId": null,
+      "minDuty": 25,
+      "maxDuty": 100,
+      "rpmMultiplier": 1.0
+    }
+  ]
+}

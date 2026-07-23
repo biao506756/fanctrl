@@ -23,7 +23,16 @@ public sealed class FanTachService : IFanTachService
         _computer = computer;
         MotherboardName = DetectMotherboardName();
         ActiveProfile = MotherboardFanProfiles.Resolve(MotherboardName);
+        BoardProfile = BoardProfileLoader.TryGet(MotherboardName);
     }
+
+    /// <summary>
+    /// Data-driven board profile resolved from JSON when a verified entry matches the detected board.
+    /// Null when no profile matches — in that case the legacy <see cref="ActiveProfile"/> (LHM auto-detected)
+    /// remains the source of truth for channel mapping.
+    /// </summary>
+    /// <remarks>已加载但未接入控制循环；控制器当前使用 legacy MotherboardFanProfiles。接入排期见 T6。</remarks>
+    public BoardProfile? BoardProfile { get; }
 
     public MotherboardFanProfile ActiveProfile { get; }
 
