@@ -7,21 +7,30 @@
       "sensorId": "/amdcpu/0/temperature/0",
       "minDuty": 20,
       "maxDuty": 100,
-      "rpmMultiplier": 1.0
+      "rpmMultiplier": 1.0,
+      "pwmIndex": 0,
+      "tachIndex": 0,
+      "role": "Cpu"
     },
     {
       "name": "CHA_FAN1",
       "sensorId": "/motherboard/0/temperature/0",
       "minDuty": 20,
       "maxDuty": 100,
-      "rpmMultiplier": 1.0
+      "rpmMultiplier": 1.0,
+      "pwmIndex": 1,
+      "tachIndex": 1,
+      "role": "Chassis"
     },
     {
       "name": "CHA_FAN2",
       "sensorId": null,
       "minDuty": 20,
       "maxDuty": 100,
-      "rpmMultiplier": 1.0
+      "rpmMultiplier": 1.0,
+      "pwmIndex": 2,
+      "tachIndex": 2,
+      "role": "Chassis"
     }
   ]
 }

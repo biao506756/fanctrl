@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FanTuner.HAL.Profiles;
 using Microsoft.Extensions.Logging;
 
@@ -14,7 +15,9 @@ public sealed class BoardProfileLoader
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true
+        AllowTrailingCommas = true,
+        // Board JSON expresses roles as strings (e.g. "Cpu"/"Chassis"); accept them case-insensitively.
+        Converters = { new JsonStringEnumConverter() }
     };
 
     private static readonly Lazy<BoardProfileLoader> LazyDefault = new(() => new BoardProfileLoader());

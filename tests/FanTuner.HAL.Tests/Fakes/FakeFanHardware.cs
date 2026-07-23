@@ -139,6 +139,7 @@ public sealed class StubTachService : IFanTachService
     public string? MotherboardName => null;
     public IReadOnlyList<GpuFanTachSnapshot> GpuFans => Array.Empty<GpuFanTachSnapshot>();
     public IReadOnlyList<SuperIoFanTachSnapshot> MotherboardSnapshots => Array.Empty<SuperIoFanTachSnapshot>();
+    public BoardProfile? ResolvedBoardProfile { get; set; }
 
     public void Refresh() { }
 

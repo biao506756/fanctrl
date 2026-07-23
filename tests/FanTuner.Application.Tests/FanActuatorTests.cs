@@ -88,6 +88,7 @@ public sealed class FanActuatorTests
 
         public IReadOnlyList<GpuFanTachSnapshot> GpuFans { get; } = [];
         public IReadOnlyList<SuperIoFanTachSnapshot> MotherboardSnapshots { get; } = [];
+        public BoardProfile? ResolvedBoardProfile { get; }
         public void Refresh() { }
         public float? GetMotherboardRpm(string hardwareIdentifier, int tachIndex) => null;
     }

@@ -38,11 +38,13 @@ M1/M2/M3 为**不阻断**项（"已实现未接线 / 优化"），不影响本�
 - **已知状态 / 排期**：此为本轮明确标注的"已实现未接线"项，**不影响 v0.4 交付**，但应排期 **T6 接线**。
 - **接线时的集成契约（须记录）**：后端接线时，`sourceTemps` 字典键**必须**等于 `TemperatureSourceMode` 枚举名字符串（`mode.ToString()`，如 `"CpuCcdAverage"`/`"MaxCpuGpu"`），与 T4 UI 写入的 `SourceMixItem.SourceId` 完全一致（UI 在 `FanChannelViewModel.cs:285` 以 `mode.ToString()` 写入）。若后端误用传感器 Identifier（如 `"/amdcpu/0/temperature/0"`）做键，则 `TryGetValue` 全 miss → `ResolveMixedTemperature` 静默回退上一拍/单源温度 → **混合静默失效（无崩溃）**。另须确认 `ChannelPolicyResolver`/`DefaultFanPolicyFactory` 把 `FanCurve.SourceMix` 透传到 `policy.Curve`。
 
-### M2 — 数据驱动 BoardProfile 已加载但未消费（已知状态：已实现未接线，不阻断，排期 T6）
-- 新增：`src/FanTuner.HAL/Tach/FanTachService.cs:26,34`（`BoardProfile` 属性）、`src/FanTuner.HAL/SuperIOAutoDetector.cs:61-62`（`TryResolveBoardProfile`）。
-- 对照消费方：`src/FanTuner.HAL/Controllers/LhmFanControllerBase.cs:136,170,196` 全部使用 `_tachService.ActiveProfile`（legacy `MotherboardFanProfiles`）。
-- **问题**：grep 确认 `FanTachService.BoardProfile` 与 `SuperIOAutoDetector.TryResolveBoardProfile` **全代码库无任何读取/调用方**。`FanChannelMap` 的 `SensorId`/`MinDuty`/`MaxDuty`/`RpmMultiplier` 在运行时从未用来覆盖 legacy 映射。即 T2 的 JSON 当前是"死代码"——能加载、能校验，但不会改变通道名/角色/转速映射/占空比限幅。
-- **已知状态 / 排期**：同 M1，属"已实现未接线"，**不影响 v0.4 交付**，但应排期 **T6 接线**。建议给 `BoardProfile`/`TryResolveBoardProfile` 加 `TODO`/注释，避免被误认为已生效。
+### M2 — 数据驱动 BoardProfile 已加载未消费（**T6① 已闭环：2026-07-24**）
+- 原问题（v0.4）：`FanTachService.BoardProfile` 与 `SuperIOAutoDetector.TryResolveBoardProfile` 全库无消费方，`FanChannelMap` 字段在运行时未生效。
+- **T6① 修复**：
+  - `FanChannelMap` 增 `PwmIndex`/`TachIndex`/`FanRole Role` 字段；`BoardProfileLoader` 注册 `JsonStringEnumConverter`（否则 `"role":"Cpu"` 无法反序列化、profile 静默 null）；`msi_b550m_mortar.json` 补全三通道映射。
+  - `IFanTachService` 暴露 `ResolvedBoardProfile`；`LhmFanControllerBase` 新增 `ResolveChannel(pwmIndex)` 优先查 `BoardProfile.Channels`、fallback legacy `MotherboardFanProfiles`；`SuperIOAutoDetector` 在创建控制器时传入 `tachService.ResolvedBoardProfile`。
+  - 新增 `BoardProfileControllerMappingTests` 4 用例（BoardProfile 优先 + legacy 回退）。
+- **验收**：HAL 68/0（原 64 + 4），Application 47/0，Domain 26/0，Presentation 0 错。**M2 已生效，用户 MS-7C94 主板数据驱动映射在运行时可用。**
 
 ### M3 — `PushSourceMixToCurve` 每次权重变更整体重建 FanCurve，引发 PropertyChanged 风暴
 - `src/FanTuner.Presentation/ViewModels/FanChannelViewModel.cs:336-361`；触发点 `:319-323`（`OnMixItemPropertyChanged` 监听 `Weight`，每次 slider 拖动都调用）。
@@ -75,7 +77,8 @@ M1/M2/M3 为**不阻断**项（"已实现未接线 / 优化"），不影响本�
 ## 可操作修复项（复检后）
 
 1. ~~**C1（原阻断）**~~：已闭环。`BoardProfileLoader.TryParse` 的 channel 循环已加 `if (channel is null) continue;`（`:147`）并用 `try`/`catch (Exception)`（`:143`/`:182`）兜底仅跳过该文件；新增 `Null_channel_element_is_skipped_without_throwing` 回归测试。**无需再改。**
-2. **M1/M2（排期 T6，不阻断交付）**：把"将 `SourceMix`/`FanChannelMap` 接入控制循环与通道映射"登记为 T6 接线任务；在 `BoardProfile`/`TryResolveBoardProfile` 加 TODO 注释，明确当前未生效。M1 接线须遵守"字典键 = `TemperatureSourceMode` 枚举名"契约（见 M1）。
-3. **M3（优化）**：按需重构 `SourceMix` 更新方式，消除权重拖动时的整曲线重建。
+2. ~~**M1（T6 已闭环）**~~：控制循环已消费 `SourceMix`（详见 v0.4 收尾记录），端到端可用。
+3. ~~**M2（T6① 已闭环）**~~：`FanChannelMap` 已接入 `LhmFanControllerBase`，数据驱动映射生效（见上方 M2 节）。
+4. **M3（优化，v0.5 排期）**：按需重构 `SourceMix` 更新方式，消除权重拖动时的整曲线重建。
 
-> **复检结论：IS_PASS。** C1 阻断项已闭环并经源码核验（HAL.Tests 64/0）；M1/M2 为已知"已实现未接线"状态、不阻断本次交付，建议排期 T6 接线；M3 为优化项。
+> **复检结论：IS_PASS。** C1 阻断项已闭环（HAL.Tests 64/0 → T6① 后 68/0）；M1/M2 均已接线并验证生效；仅 M3 优化项待 v0.5。

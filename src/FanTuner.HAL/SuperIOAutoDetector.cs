@@ -34,12 +34,12 @@ public static class SuperIOAutoDetector
         if (hardware.Name.Contains("Nuvoton", StringComparison.OrdinalIgnoreCase)
             || hardware.Name.Contains("NCT", StringComparison.OrdinalIgnoreCase))
         {
-            return new NuvotonNCTController(hardware, hardware.Name, tachService);
+            return new NuvotonNCTController(hardware, hardware.Name, tachService, tachService.ResolvedBoardProfile);
         }
 
         if (hardware.Name.Contains("ITE", StringComparison.OrdinalIgnoreCase))
         {
-            return new IT87xxController(hardware, hardware.Name, tachService);
+            return new IT87xxController(hardware, hardware.Name, tachService, tachService.ResolvedBoardProfile);
         }
 
         return null;

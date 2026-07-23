@@ -8,12 +8,14 @@
 | src/FanTuner.Domain/ValueObjects/FanCurve.cs | 暗影(T1) | ✅ | +SourceMix 字段 |
 | src/FanTuner.Domain/Services/FanCurveCalculator.cs | 暗影(T1) | ✅ | +多源 Evaluate/ResolveMixedTemperature |
 | tests/FanTuner.Domain.Tests/FanCurveMultiSourceTests.cs | 暗影(T1) | ✅ | 5 用例 |
-| src/FanTuner.HAL/Profiles/BoardProfile.cs | 铸脉(T2) | ✅ | 数据驱动主板映射值对象 |
-| src/FanTuner.HAL/Profiles/BoardProfileLoader.cs | 铸脉(T2)+飙(C1修复) | ✅ | JSON加载+模糊匹配+schema校验+fail-safe(null跳过+兜底catch) |
-| src/FanTuner.HAL/Profiles/BoardProfiles/msi_b550m_mortar.json | 铸脉(T2) | ✅ | 用户机器 MS-7C94 配置 |
-| src/FanTuner.HAL/Profiles/BoardProfiles/example_asus_b550.json | 铸脉(T2) | ✅ | 示例板 |
-| src/FanTuner.HAL/SuperIOAutoDetector.cs | 铸脉(T2) | ✅ | +TryResolveBoardProfile(未消费,M2标注) |
-| src/FanTuner.HAL/Tach/FanTachService.cs | 铸脉(T2) | ✅ | +BoardProfile属性(M2标注未生效) |
+| src/FanTuner.HAL/Profiles/BoardProfile.cs | 铸脉(T2) | ✅ | 数据驱动主板映射值对象(+PwmIndex/TachIndex/Role, T6①扩) |
+| src/FanTuner.HAL/Profiles/BoardProfileLoader.cs | 铸脉(T2)+飙(C1修复) | ✅ | JSON加载+模糊匹配+schema校验+fail-safe+JsonStringEnumConverter(T6①) |
+| src/FanTuner.HAL/Profiles/BoardProfiles/msi_b550m_mortar.json | 铸脉(T2) | ✅ | 用户机器 MS-7C94 配置(已补 pwm/tach/role, T6①生效) |
+| src/FanTuner.HAL/Profiles/BoardProfiles/example_asus_b550.json | 铸脉(T2) | ✅ | 示例板(同补新字段) |
+| src/FanTuner.HAL/SuperIOAutoDetector.cs | 铸脉(T2)+暗影(T6①) | ✅ | TryResolveBoardProfile + 传 BoardProfile 给控制器(已消费) |
+| src/FanTuner.HAL/Tach/FanTachService.cs | 铸脉(T2)+暗影(T6①) | ✅ | ResolvedBoardProfile 暴露给控制器(已消费) |
+| src/FanTuner.HAL/Controllers/LhmFanControllerBase.cs | 暗影(T6①) | ✅ | ResolveChannel 优先 BoardProfile, fallback legacy |
+| tests/FanTuner.HAL.Tests/BoardProfileControllerMappingTests.cs | 暗影(T6①) | ✅ | 4 用例(BoardProfile优先+legacy回退) |
 | tests/FanTuner.HAL.Tests/BoardProfileLoaderTests.cs | 铸脉(T2)+飙 | ✅ | 9 用例(含C1回归) |
 | tests/FanTuner.HAL.Tests/NuvotonNCTControllerTests.cs | 试金(T3) | ✅ | 控制器 mock 测试 |
 | tests/FanTuner.HAL.Tests/IT87xxControllerTests.cs | 试金(T3) | ✅ | 控制器 mock 测试 |
@@ -31,8 +33,8 @@
 ## 测试指标（庄主独立 `dotnet test` 核验，2026-07-24）
 - Domain.Tests: **26 / 0**
 - Application.Tests: **47 / 0**（含 M1 接线 2 用例）
-- HAL.Tests: **64 / 0**（含 C1 回归 1 用例）
-- 全方案：**137 / 0** 全绿
+- HAL.Tests: **68 / 0**（含 C1 回归 1 用例 + T6① 映射 4 用例）
+- 全方案：**141 / 0** 全绿
 
 ## 质量门禁
 - 照骨 Code Review: **IS_PASS** ✅
@@ -41,5 +43,5 @@
 
 ## 已知状态（不阻断交付）
 - **M1 已自发接线**: 控制循环消费 SourceMix，前后端键约定一致(枚举名+ignoreCase)，混合源端到端可用
-- **M2 未消费**: BoardProfile JSON 已加载但控制器仍用 legacy MotherboardFanProfiles（已加 TODO 标注，排期 T6）
-- **M3 性能**: 权重拖动整曲线重建，性能抖动非正确性，待优化
+- **M2 已消费(T6①完成)**: BoardProfile 经 SuperIOAutoDetector→控制器 ResolveChannel，优先 JSON 映射、fallback legacy MotherboardFanProfiles；用户 MS-7C94 主板数据驱动生效
+- **M3 性能**: 权重拖动整曲线重建，性能抖动非正确性，待优化（v0.5 排期）

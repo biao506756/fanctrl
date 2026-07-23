@@ -89,6 +89,8 @@ public abstract class LhmFanControllerBase : IFanController
 
     private readonly IFanTachService _tachService;
 
+    private readonly BoardProfile? _boardProfile;
+
     private readonly IReadOnlyList<FanControlBinding> _bindings;
 
     private readonly string _hardwareIdentifier;
@@ -103,13 +105,16 @@ public abstract class LhmFanControllerBase : IFanController
 
         string idPrefix,
 
-        IFanTachService tachService)
+        IFanTachService tachService,
+        BoardProfile? boardProfile = null)
 
     {
 
         _hardware = hardware;
 
         _tachService = tachService;
+
+        _boardProfile = boardProfile;
 
         ChipName = chipName;
 
@@ -122,6 +127,25 @@ public abstract class LhmFanControllerBase : IFanController
     }
 
 
+    /// <summary>
+    /// Resolves the fan channel profile for a given PWM index. When a data-driven
+    /// <see cref="BoardProfile"/> is available it takes priority (so the JSON mapping drives channel
+    /// naming / role / tach); otherwise we fall back to the legacy <see cref="MotherboardFanProfiles"/>
+    /// auto-detected for the board. Fail-safe: a null BoardProfile behaves exactly like before.
+    /// </summary>
+    private FanChannelProfile? ResolveChannel(int pwmIndex)
+    {
+        if (_boardProfile is not null)
+        {
+            var ch = _boardProfile.Channels.FirstOrDefault(c => c.PwmIndex == pwmIndex);
+            if (ch is not null)
+                return new FanChannelProfile(ch.PwmIndex, ch.TachIndex, ch.Name, ch.Role);
+        }
+
+        var legacy = _tachService.ActiveProfile;
+        return MotherboardFanProfiles.FindByPwmIndex(legacy, pwmIndex);
+    }
+
 
     public string Id { get; }
 
@@ -133,17 +157,13 @@ public abstract class LhmFanControllerBase : IFanController
 
     {
 
-        var profile = _tachService.ActiveProfile;
-
-
-
         return _bindings
 
             .Select(binding =>
 
             {
 
-                var channel = MotherboardFanProfiles.FindByPwmIndex(profile, binding.PwmIndex);
+                var channel = ResolveChannel(binding.PwmIndex);
 
                 var name = channel?.DisplayName ?? binding.Name;
 
@@ -167,9 +187,7 @@ public abstract class LhmFanControllerBase : IFanController
 
 
 
-        var profile = _tachService.ActiveProfile;
-
-        var channel = MotherboardFanProfiles.FindByPwmIndex(profile, fanIndex);
+        var channel = ResolveChannel(fanIndex);
 
         var tachIndex = channel?.TachIndex ?? fanIndex;
 
@@ -193,9 +211,7 @@ public abstract class LhmFanControllerBase : IFanController
 
 
 
-        var profile = _tachService.ActiveProfile;
-
-        var channel = MotherboardFanProfiles.FindByPwmIndex(profile, fanIndex);
+        var channel = ResolveChannel(fanIndex);
 
         var tachIndex = channel?.TachIndex ?? fanIndex;
 
