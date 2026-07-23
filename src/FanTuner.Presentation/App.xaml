@@ -25,6 +25,27 @@
             <SolidColorBrush x:Key="WarningBrush" Color="#FAB387"/>
             <SolidColorBrush x:Key="OverlayBackgroundBrush" Color="#F0282828"/>
 
+            <!-- 性能优化强调色（橙色按钮） -->
+            <SolidColorBrush x:Key="OptimizationAccentBrush" Color="#FF6B35"/>
+            <!-- 危险/错误提示色（红色） -->
+            <SolidColorBrush x:Key="DangerBrush" Color="#FFFF6B6B"/>
+            <!-- 安全横幅（红底红框浅色字） -->
+            <SolidColorBrush x:Key="SafetyBannerBackgroundBrush" Color="#33FF6B6B"/>
+            <SolidColorBrush x:Key="SafetyBannerBorderBrush" Color="#88FF6B6B"/>
+            <SolidColorBrush x:Key="SafetyBannerForegroundBrush" Color="#FFE8E8E8"/>
+            <!-- 图表系列色：温度蓝 / 指标蓝填充 -->
+            <SolidColorBrush x:Key="TemperatureAccentBrush" Color="#89B4FA"/>
+            <SolidColorBrush x:Key="ChartTempFillBrush" Color="#2089B4FA"/>
+            <SolidColorBrush x:Key="ChartMetricFillBrush" Color="#2094E2D5"/>
+            <!-- 图表系列色：薰衣草紫 -->
+            <SolidColorBrush x:Key="AccentMauveBrush" Color="#CBA6F7"/>
+            <!-- 浮层遮罩（半透明黑，不同层次） -->
+            <SolidColorBrush x:Key="OverlayScrimBrush" Color="#40000000"/>
+            <SolidColorBrush x:Key="OverlayScrimSoftBrush" Color="#35000000"/>
+            <SolidColorBrush x:Key="OverlayScrimSubtleBrush" Color="#30000000"/>
+            <!-- 浮层高亮（半透明白） -->
+            <SolidColorBrush x:Key="OverlayHighlightBrush" Color="#50FFFFFF"/>
+
             <Style TargetType="Window">
                 <Setter Property="FontFamily" Value="Microsoft YaHei UI, Segoe UI"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>

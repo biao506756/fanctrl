@@ -338,29 +338,18 @@ public sealed partial class FanChannelViewModel : ObservableObject
     /// <summary>
     /// 将 <see cref="SourceMixItems"/> 同步回 <see cref="FanCurve.SourceMix"/>。
     /// 核心映射（空集合→null、权重夹取、SourceId 取枚举名）委托给框架无关的
-    /// <see cref="FanCurveSourceMixMapper"/>。Domain 中 SourceMix 为 init-only，故重建 FanCurve
-    /// （保留同一 CurvePoints 列表引用，以免丢失图表上的点编辑）。
+    /// <see cref="FanCurveSourceMixMapper"/>。
+    /// <see cref="FanCurve.SourceMix"/> 现为可变字段，故仅就地替换该字段、不重建
+    /// <see cref="EditingCurve"/> 实例——消除权重拖动时的整曲线重建与 PropertyChanged 风暴。
+    /// 其余字段（CurvePoints 等）保持不变，曲线点编辑不丢失，行为完全等价。
     /// </summary>
     private void PushSourceMixToCurve()
     {
         if (EditingCurve is null)
             return;
 
-        var current = EditingCurve;
-        EditingCurve = new FanCurve
-        {
-            CurvePoints = current.CurvePoints,
-            Hysteresis = current.Hysteresis,
-            MinDuty = current.MinDuty,
-            MaxDuty = current.MaxDuty,
-            ResponseTime = current.ResponseTime,
-            StepSize = current.StepSize,
-            AllowZeroRpm = current.AllowZeroRpm,
-            StopTemperature = current.StopTemperature,
-            StartTemperature = current.StartTemperature,
-            SourceMix = FanCurveSourceMixMapper.ToWeights(
-                SourceMixItems.Select(i => new SourceMixBinding(i.Mode, i.Weight)).ToList()),
-        };
+        EditingCurve.SourceMix = FanCurveSourceMixMapper.ToWeights(
+            SourceMixItems.Select(i => new SourceMixBinding(i.Mode, i.Weight)).ToList());
 
         MarkDirty();
     }

@@ -49,7 +49,7 @@
                     <TextBlock Text="CPU 温度 (°C)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
                     <ctrl:MetricChartControl Grid.Row="1" Values="{Binding CpuTemperatureSeries}"
                                              MinValue="30" MaxValue="100" ValueSuffix="°"
-                                             StrokeBrush="#89B4FA"/>
+                                             StrokeBrush="{StaticResource TemperatureAccentBrush}"/>
                 </Grid>
             </Border>
 
@@ -64,7 +64,7 @@
                     <TextBlock Text="平均风扇转速 (RPM)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
                     <ctrl:MetricChartControl Grid.Row="1" Values="{Binding FanRpmSeries}"
                                              MinValue="0" MaxValue="3000" ValueSuffix=""
-                                             StrokeBrush="#94E2D5"/>
+                                             StrokeBrush="{StaticResource FanRpmBrush}"/>
                 </Grid>
             </Border>
 
@@ -79,7 +79,7 @@
                     <TextBlock Text="平均风扇 PWM (%)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
                     <ctrl:MetricChartControl Grid.Row="1" Values="{Binding FanDutySeries}"
                                              MinValue="0" MaxValue="100" ValueSuffix="%"
-                                             StrokeBrush="#CBA6F7"/>
+                                             StrokeBrush="{StaticResource AccentMauveBrush}"/>
                 </Grid>
             </Border>
 
@@ -94,7 +94,7 @@
                     <TextBlock Text="CPU 功耗 (W)" Style="{StaticResource CaptionText}" Margin="0,0,0,4"/>
                     <ctrl:MetricChartControl Grid.Row="1" Values="{Binding CpuPowerSeries}"
                                              MinValue="0" MaxValue="200" ValueSuffix="W"
-                                             StrokeBrush="#FAB387"/>
+                                             StrokeBrush="{StaticResource WarningBrush}"/>
                 </Grid>
             </Border>
         </Grid>

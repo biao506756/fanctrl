@@ -9,9 +9,9 @@
         </Grid.RowDefinitions>
         <Grid Grid.Row="1" x:Name="ChartHost">
             <Canvas x:Name="ChartCanvas" ClipToBounds="True"/>
-            <Polyline x:Name="TempLine" Stroke="#89B4FA" StrokeThickness="1.5"
+            <Polyline x:Name="TempLine" Stroke="{StaticResource TemperatureAccentBrush}" StrokeThickness="1.5"
                       StrokeLineJoin="Round" Fill="Transparent"/>
-            <Polygon x:Name="TempFill" Fill="#2089B4FA" StrokeThickness="0"/>
+            <Polygon x:Name="TempFill" Fill="{StaticResource ChartTempFillBrush}" StrokeThickness="0"/>
         </Grid>
     </Grid>
 </UserControl>

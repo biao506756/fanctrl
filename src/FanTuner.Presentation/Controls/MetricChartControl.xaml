@@ -5,9 +5,9 @@
     <Grid>
         <Grid x:Name="ChartHost">
             <Canvas x:Name="ChartCanvas" ClipToBounds="True"/>
-            <Polyline x:Name="MetricLine" Stroke="#94E2D5" StrokeThickness="1.5"
+            <Polyline x:Name="MetricLine" Stroke="{StaticResource FanRpmBrush}" StrokeThickness="1.5"
                       StrokeLineJoin="Round" Fill="Transparent"/>
-            <Polygon x:Name="MetricFill" Fill="#2094E2D5" StrokeThickness="0"/>
+            <Polygon x:Name="MetricFill" Fill="{StaticResource ChartMetricFillBrush}" StrokeThickness="0"/>
         </Grid>
     </Grid>
 </UserControl>

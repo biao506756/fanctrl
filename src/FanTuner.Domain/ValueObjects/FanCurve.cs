@@ -32,5 +32,5 @@ public sealed class FanCurve
     /// 多源混合温度配置。为空或 null 时退化为单源行为（使用 <see cref="FanCurveCalculator.Evaluate(FanCurve, float, FanTuner.Domain.ValueObjects.CurveEvaluation?, System.TimeSpan?)"/> 传入的 <c>temperatureCelsius</c>）。
     /// 每项 <see cref="TemperatureSourceWeight.SourceId"/> 须匹配多源温度字典的键，权重会先归一化再加权合成温度。
     /// </summary>
-    public IReadOnlyList<TemperatureSourceWeight>? SourceMix { get; init; }
+    public IReadOnlyList<TemperatureSourceWeight>? SourceMix { get; set; }
 }

@@ -91,16 +91,16 @@
                             <ui:Button Content="⚡ 优化性能"
                                        Command="{Binding ElementName=MainMenu, Path=DataContext.OptimizePerformanceCommand}"
                                        Appearance="Primary"
-                                       Background="#FF6B35"
+                                       Background="{StaticResource OptimizationAccentBrush}"
                                        FontSize="11" FontWeight="SemiBold" Padding="10,4" Margin="0"/>
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <Border Grid.Row="1" Margin="0,0,0,8" Padding="10,8" CornerRadius="6"
-                        Background="#33FF6B6B" BorderBrush="#88FF6B6B" BorderThickness="1"
+                        Background="{StaticResource SafetyBannerBackgroundBrush}" BorderBrush="{StaticResource SafetyBannerBorderBrush}" BorderThickness="1"
                         Visibility="{Binding ShowSafetyBanner, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding SafetyBannerText}" Foreground="#FFE8E8E8" FontSize="11" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding SafetyBannerText}" Foreground="{StaticResource SafetyBannerForegroundBrush}" FontSize="11" TextWrapping="Wrap"/>
                 </Border>
 
                 <Grid Grid.Row="2" Margin="0,0,0,8">
@@ -363,7 +363,7 @@
                             <TextBlock Text="{Binding SelectedChannel.CurvePreviewText}" FontSize="11" Margin="0,6,0,0"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             <TextBlock Text="{Binding SelectedChannel.CurveValidationMessage}" FontSize="10" Margin="0,4,0,0"
-                                       Foreground="#FFFF6B6B"
+                                       Foreground="{StaticResource DangerBrush}"
                                        Visibility="{Binding SelectedChannel.HasCurveValidationError, Converter={StaticResource BoolToVisibility}}"/>
 
                             <TextBlock Text="曲线响应" Style="{StaticResource SectionTitle}" Margin="0,12,0,6"/>
