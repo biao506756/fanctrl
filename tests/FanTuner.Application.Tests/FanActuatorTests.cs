@@ -70,6 +70,7 @@ public sealed class FanActuatorTests
         }
 
         public bool IsInitialized => true;
+        public bool IsControlAvailable => true;
         public IReadOnlyList<IFanController> FanControllers { get; }
         public IReadOnlyList<ISensorProvider> SensorProviders { get; }
         public IReadOnlyList<IFanTunerPlugin> LoadedPlugins { get; }

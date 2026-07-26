@@ -7,7 +7,23 @@ public sealed record FanChannelProfile(
     int TachIndex,
     string DisplayName,
     FanRole Role,
-    bool Optional = false);
+    bool Optional = false,
+    /// <summary>
+    /// Board-profile channel floor for duty (%) when set. <c>null</c> means "use the global
+    /// <see cref="FanDutyLimits"/>" — this keeps the legacy (no BoardProfile) path byte-for-byte
+    /// identical. Consumed by <c>LhmFanControllerBase.SetDutyAsync</c>.
+    /// </summary>
+    double? MinDuty = null,
+    /// <summary>
+    /// Board-profile channel ceiling for duty (%) when set. <c>null</c> falls back to the global
+    /// <see cref="FanDutyLimits"/>. Consumed by <c>LhmFanControllerBase.SetDutyAsync</c>.
+    /// </summary>
+    double? MaxDuty = null,
+    /// <summary>
+    /// RPM conversion multiplier from the BoardProfile channel. <c>null</c> means no conversion
+    /// (legacy behavior). Consumed by <c>LhmFanControllerBase.GetSpeedAsync</c>.
+    /// </summary>
+    double? RpmMultiplier = null);
 
 public sealed record MotherboardFanProfile(
     string Manufacturer,

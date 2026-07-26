@@ -139,7 +139,22 @@ public abstract class LhmFanControllerBase : IFanController
         {
             var ch = _boardProfile.Channels.FirstOrDefault(c => c.PwmIndex == pwmIndex);
             if (ch is not null)
-                return new FanChannelProfile(ch.PwmIndex, ch.TachIndex, ch.Name, ch.Role);
+            {
+                // P0-2：BoardProfile 通道的限幅 / 转速换算真正传下去（兑现 v0.4 数据驱动承诺）。
+                // 注意：SensorId 此处刻意不消费 —— 温度源解析属应用层控制循环
+                // （ControlPolicyEngine / TemperatureSourceResolver 的 TemperatureSourceMode.CustomSensor
+                // + FanChannelPolicy.CustomSensorId），应由 Application 层在构建逐通道策略时读取
+                // BoardProfile 通道的 SensorId。在 HAL 占空比 / 转速控制器里硬接会导致行为错位，
+                // 故保持未接（TODO：应用层接入，避免强行乱接）。
+                return new FanChannelProfile(
+                    ch.PwmIndex,
+                    ch.TachIndex,
+                    ch.Name,
+                    ch.Role,
+                    MinDuty: ch.MinDuty,
+                    MaxDuty: ch.MaxDuty,
+                    RpmMultiplier: ch.RpmMultiplier);
+            }
         }
 
         var legacy = _tachService.ActiveProfile;
@@ -194,6 +209,10 @@ public abstract class LhmFanControllerBase : IFanController
 
 
         var rpm = _tachService.GetMotherboardRpm(_hardwareIdentifier, tachIndex);
+
+        // P0-2：BoardProfile 通道的 RpmMultiplier 真正生效（解决转速换算）。
+        if (rpm is { } value && channel?.RpmMultiplier is { } multiplier)
+            rpm = value * (float)multiplier;
 
         return Task.FromResult(rpm ?? 0f);
 
@@ -263,7 +282,10 @@ public abstract class LhmFanControllerBase : IFanController
 
 
 
-        var clamped = (float)FanDutyLimits.Clamp(dutyPercent);
+        var channel = ResolveChannel(fanIndex);
+
+        // P0-2：通道级 MinDuty/MaxDuty 优先（数据驱动）；未配置时回退全局 FanDutyLimits.Clamp。
+        var clamped = ClampDuty(dutyPercent, channel);
 
         _bindings[fanIndex].Control.SetSoftware(clamped);
 
@@ -274,6 +296,22 @@ public abstract class LhmFanControllerBase : IFanController
     }
 
 
+
+    /// <summary>
+    /// P0-2 占空比限幅：通道级 <c>MinDuty/MaxDuty</c> 优先（BoardProfile 数据驱动），未配置时回退全局
+    /// <see cref="FanDutyLimits.Clamp"/>。0% 表示停转 / zero-RPM，始终原样透传（与 FanDutyLimits 语义一致）。
+    /// BoardProfile 为 null 或字段为 null 时行为与改造前完全一致。
+    /// </summary>
+    private static float ClampDuty(byte dutyPercent, FanChannelProfile? channel)
+    {
+        if (dutyPercent == 0)
+            return 0f;
+
+        if (channel is { MinDuty: not null, MaxDuty: not null })
+            return (float)Math.Clamp(dutyPercent, channel.MinDuty.Value, channel.MaxDuty.Value);
+
+        return (float)FanDutyLimits.Clamp(dutyPercent);
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

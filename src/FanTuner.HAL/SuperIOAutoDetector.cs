@@ -1,6 +1,5 @@
 using FanTuner.HAL.Abstractions;
 using FanTuner.HAL.Controllers;
-using FanTuner.HAL.Profiles;
 using FanTuner.HAL.Tach;
 using LibreHardwareMonitor.Hardware;
 
@@ -31,18 +30,33 @@ public static class SuperIOAutoDetector
         if (!HasFanControls(hardware))
             return null;
 
-        if (hardware.Name.Contains("Nuvoton", StringComparison.OrdinalIgnoreCase)
-            || hardware.Name.Contains("NCT", StringComparison.OrdinalIgnoreCase))
+        // P0-5：容错增强。Nuvoton/NCT 优先（双品牌固件名同时含 NCT 与 ITE 字样时按 NCT 识别，
+        // 因为 NCT 才是真正的 SuperIO 控制芯片）；补充常见别名：Winbond / W83 归属 Nuvoton 兼容族，
+        // IT8 覆盖 "IT8686E" 等仅以 IT 前缀命名的固件，避免漏判。
+        if (ContainsAny(hardware.Name, "Nuvoton", "NCT", "Winbond", "W83"))
         {
             return new NuvotonNCTController(hardware, hardware.Name, tachService, tachService.ResolvedBoardProfile);
         }
 
-        if (hardware.Name.Contains("ITE", StringComparison.OrdinalIgnoreCase))
+        if (ContainsAny(hardware.Name, "ITE", "IT8"))
         {
             return new IT87xxController(hardware, hardware.Name, tachService, tachService.ResolvedBoardProfile);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// P0-5：大小写不敏感的子串包含匹配，任一 token 命中即返回 <c>true</c>。
+    /// 用于 SuperIO 芯片名嗅探，便于扩展别名而保持调用点整洁。
+    /// </summary>
+    private static bool ContainsAny(string text, params string[] tokens)
+    {
+        foreach (var token in tokens)
+            if (text.Contains(token, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+        return false;
     }
 
     private static bool HasFanControls(IHardware hardware)
@@ -52,18 +66,6 @@ public static class SuperIOAutoDetector
 
         return hardware.SubHardware.Any(HasFanControls);
     }
-
-    /// <summary>
-    /// Resolves a data-driven board profile for the detected motherboard model.
-    /// Prefer this over LHM auto-detection when a verified JSON profile exists;
-    /// returns <c>null</c> to fall back to the existing LHM auto-detection path.
-    /// </summary>
-    /// <remarks>
-    /// 当前为数据驱动映射源，尚未被控制器消费，仅作能力验证。控制器仍走 legacy
-    /// <c>MotherboardFanProfiles</c> + LHM 自动探测；接入控制器排期见 T6。
-    /// </remarks>
-    public static BoardProfile? TryResolveBoardProfile(string? boardModel)
-        => BoardProfileLoader.TryGet(boardModel);
 
     public static bool TryMatchChipId(ushort chipId, out string chipName)
     {

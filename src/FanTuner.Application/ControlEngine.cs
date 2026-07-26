@@ -58,7 +58,28 @@ public sealed class ControlEngine : IAsyncDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        await _hardwareSession.InitializeAsync(cancellationToken);
+        try
+        {
+            await _hardwareSession.InitializeAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // P0-1 兜底：即便某个 IHardwareSession 实现在上游未兜住异常，这里也保证不冒泡崩溃。
+            // 进入只读监控模式（不写 PWM、不启动控制循环）。
+            _logger.LogError(ex, "HAL 初始化失败，进入只读监控模式（风扇控制不可用）。");
+            _capability = BuildDegradedCapability("风扇控制不可用（监控模式）· 初始化异常");
+            return;
+        }
+
+        if (!_hardwareSession.IsControlAvailable)
+        {
+            // P0-1：HAL 初始化成功但无可控风扇（例如 LHM 驱动不可用 / 无管理员权限）。
+            // 进入只读监控模式：不启动控制循环、不写占空比、不访问 FanTachService。
+            _logger.LogWarning("HAL 未提供风扇控制能力，进入只读监控模式（不启动控制循环）。");
+            _capability = BuildDegradedCapability("风扇控制不可用（监控模式）");
+            return;
+        }
+
         if (_hardwareSession.LoadedPlugins.Count > 0)
         {
             _logger.LogInformation(
@@ -75,6 +96,17 @@ public sealed class ControlEngine : IAsyncDisposable
         _loopCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _loopTask = RunLoopAsync(_loopCts.Token);
     }
+
+    private static HardwareCapability BuildDegradedCapability(string summary) =>
+        new(
+            HardwareMappingTier.Unknown,
+            MotherboardName: null,
+            SuperIoChipName: null,
+            CanWriteFanPwm: false,
+            CanReadFanRpm: false,
+            UsesReflectionForTach: false,
+            RequiresAdministrator: true,
+            Summary: summary);
 
     public async Task StopAsync()
     {

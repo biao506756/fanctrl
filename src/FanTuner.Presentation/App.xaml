@@ -39,6 +39,10 @@
             <SolidColorBrush x:Key="ChartMetricFillBrush" Color="#2094E2D5"/>
             <!-- 图表系列色：薰衣草紫 -->
             <SolidColorBrush x:Key="AccentMauveBrush" Color="#CBA6F7"/>
+            <!-- 曲线编辑器专用笔刷（统一到 DynamicResource 体系，换肤即跟随主题） -->
+            <SolidColorBrush x:Key="CurveGridBrush" Color="#40CDD6F4"/>
+            <SolidColorBrush x:Key="CurvePreviewBrush" Color="#60A6E3A1"/>
+            <SolidColorBrush x:Key="CurveFloorLineBrush" Color="#78FAB387"/>
             <!-- 浮层遮罩（半透明黑，不同层次） -->
             <SolidColorBrush x:Key="OverlayScrimBrush" Color="#40000000"/>
             <SolidColorBrush x:Key="OverlayScrimSoftBrush" Color="#35000000"/>

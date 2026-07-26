@@ -1,6 +1,7 @@
 using FanTuner.HAL;
 using FanTuner.HAL.Abstractions;
 using FanTuner.HAL.Controllers;
+using FanTuner.HAL.Profiles;
 using FanTuner.HAL.Tach;
 using FanTuner.Domain.Enums;
 using FanTuner.Domain.Services;
@@ -286,6 +287,101 @@ public sealed class NuvotonNCTControllerTests
 
         Assert.Equal("TestChip", controller.ChipName);
         Assert.StartsWith("nuvoton:", controller.Id);
+    }
+
+    #endregion
+
+    #region P0-2 —— BoardProfile 限幅与转速换算真正消费（兑现 v0.4 承诺）
+
+    private static (IFanController Controller, FakeHardware Hardware, IReadOnlyList<FakeControl> Controls, StubTachService Tach)
+        BuildWithBoardProfile(BoardProfile profile, int channels, Func<int, float?>? rpmByTach = null) =>
+        FanControllerHarness.Build(
+            (hw, name, tach) => new NuvotonNCTController(hw, name, tach, profile),
+            channels,
+            rpmByTach);
+
+    private static BoardProfile CpuBoardProfile(byte minDuty, byte maxDuty, double rpmMultiplier) =>
+        new BoardProfile(
+            "Test Board",
+            "Nuvoton NCT6797D",
+            [
+                new FanChannelMap(
+                    "CPU_FAN",
+                    null,
+                    minDuty,
+                    maxDuty,
+                    rpmMultiplier,
+                    PwmIndex: 0,
+                    TachIndex: 1,
+                    FanRole.Cpu)
+            ]);
+
+    [Fact]
+    public async Task SetDutyAsync_板级MinDuty优先于全局FanDutyLimits_低于Min被抬到Min()
+    {
+        // P0-2 验收（MS-7C94 风格档设 MinDuty=20）：输入 5 应被钳到 20，
+        // 既不被拉到 0，也不走全局 AbsoluteMinimum(10)。
+        var (controller, _, controls, _) = BuildWithBoardProfile(CpuBoardProfile(20, 90, 1.0), 1);
+
+        await controller.SetDutyAsync(0, 5);
+
+        Assert.Equal(20f, controls[0].LastSoftwareSet);
+    }
+
+    [Fact]
+    public async Task SetDutyAsync_板级MaxDuty优先_高于Max被钳到Max()
+    {
+        var (controller, _, controls, _) = BuildWithBoardProfile(CpuBoardProfile(20, 90, 1.0), 1);
+
+        await controller.SetDutyAsync(0, 95);
+
+        Assert.Equal(90f, controls[0].LastSoftwareSet);
+    }
+
+    [Theory]
+    [InlineData(0)]   // 0% 停转仍原样透传，不受 MinDuty 影响
+    [InlineData(50)]  // 区间内原样
+    [InlineData(90)]  // 边界
+    public async Task SetDutyAsync_板级区间内或零速_不被MinMax改动(byte input)
+    {
+        var (controller, _, controls, _) = BuildWithBoardProfile(CpuBoardProfile(20, 90, 1.0), 1);
+
+        await controller.SetDutyAsync(0, input);
+
+        Assert.Equal((float)input, controls[0].LastSoftwareSet);
+    }
+
+    [Fact]
+    public async Task GetSpeedAsync_板级RpmMultiplier生效_转速被换算()
+    {
+        // P0-2 验收：RpmMultiplier=2.0，tach 返回 1000 -> 控制器返回 2000。
+        var (controller, _, _, _) = BuildWithBoardProfile(CpuBoardProfile(20, 100, 2.0), 1, _ => 1000f);
+
+        var rpm = await controller.GetSpeedAsync(0);
+
+        Assert.Equal(2000f, rpm);
+    }
+
+    [Fact]
+    public async Task GetSpeedAsync_板级RpmMultiplier为1_转速不变()
+    {
+        var (controller, _, _, _) = BuildWithBoardProfile(CpuBoardProfile(20, 100, 1.0), 1, _ => 1500f);
+
+        var rpm = await controller.GetSpeedAsync(0);
+
+        Assert.Equal(1500f, rpm);
+    }
+
+    [Fact]
+    public async Task SetDutyAsync_无BoardProfile_回退全局FanDutyLimits_行为不变()
+    {
+        // fail-safe：无 BoardProfile 时与改造前完全一致（全局限幅，绝不被板级字段影响）。
+        var (controller, _, controls, _) = Build(1);
+
+        await controller.SetDutyAsync(0, 5);
+
+        Assert.Equal((float)FanDutyLimits.Clamp(5), controls[0].LastSoftwareSet);
+        Assert.Equal(10f, controls[0].LastSoftwareSet); // 全局 AbsoluteMinimum
     }
 
     #endregion

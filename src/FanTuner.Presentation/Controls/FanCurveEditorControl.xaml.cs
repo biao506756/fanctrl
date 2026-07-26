@@ -208,7 +208,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
         var points = curve.CurvePoints.OrderBy(p => p.TemperatureCelsius).ToList();
         var polyline = new Polyline
         {
-            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x89, 0xB4, 0xFA)),
+            Stroke = GetBrush("TemperatureAccentBrush"),
             StrokeThickness = 2,
             StrokeLineJoin = PenLineJoin.Round
         };
@@ -231,7 +231,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
                 Y1 = floorY,
                 X2 = padLeft + plotW,
                 Y2 = floorY,
-                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(120, 0xFA, 0xB3, 0x87)),
+                Stroke = GetBrush("CurveFloorLineBrush"),
                 StrokeThickness = 1,
                 StrokeDashArray = [4, 3]
             });
@@ -246,7 +246,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
                 Y1 = padTop,
                 X2 = previewX,
                 Y2 = padTop + plotH,
-                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(96, 0xA6, 0xE3, 0xA1)),
+                Stroke = GetBrush("CurvePreviewBrush"),
                 StrokeThickness = 1,
                 StrokeDashArray = [3, 3]
             });
@@ -261,7 +261,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             {
                 Width = 10,
                 Height = 10,
-                Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xCB, 0xA6, 0xF7)),
+                Fill = GetBrush("AccentMauveBrush"),
                 Stroke = System.Windows.Media.Brushes.White,
                 StrokeThickness = 1,
                 Tag = i
@@ -281,7 +281,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             ChartCanvas.Children.Add(new Line
             {
                 X1 = left, Y1 = y, X2 = left + w, Y2 = y,
-                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(64, 0xCD, 0xD6, 0xF4)),
+                Stroke = GetBrush("CurveGridBrush"),
                 StrokeThickness = 1
             });
 
@@ -289,7 +289,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             {
                 Text = $"{tempLabels[i]:F0}°",
                 FontSize = 10,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
+                Foreground = GetBrush("TextFillColorSecondaryBrush")
             };
             Canvas.SetLeft(label, 2);
             Canvas.SetTop(label, y - 7);
@@ -304,7 +304,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             {
                 Text = $"{dutyLabels[i]}%",
                 FontSize = 10,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
+                Foreground = GetBrush("TextFillColorSecondaryBrush")
             };
             Canvas.SetLeft(label, x - 10);
             Canvas.SetTop(label, top + h + 2);
@@ -465,6 +465,10 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
         var ratio = (Math.Clamp(duty, minDuty, maxDuty) - minDuty) / (double)(maxDuty - minDuty);
         return height * (1 - ratio);
     }
+
+    /// <summary>从应用资源字典解析命名 SolidColorBrush，统一到 WPF-UI DynamicResource 体系，消除硬编码调色板。</summary>
+    private static SolidColorBrush GetBrush(string key) =>
+        (SolidColorBrush)System.Windows.Application.Current.TryFindResource(key)!;
 
     private void RaiseCurveChanged() => RaiseEvent(new RoutedEventArgs(CurveChangedEvent, this));
 

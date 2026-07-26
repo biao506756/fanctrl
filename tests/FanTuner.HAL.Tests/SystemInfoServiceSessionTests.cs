@@ -65,6 +65,7 @@ public sealed class SystemInfoServiceSessionTests
         }
 
         public bool IsInitialized { get; }
+        public bool IsControlAvailable => true;
         public IReadOnlyList<IFanController> FanControllers => [];
         public IReadOnlyList<ISensorProvider> SensorProviders => [];
         public IReadOnlyList<IFanTunerPlugin> LoadedPlugins => [];

@@ -112,14 +112,28 @@ public partial class MainViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        ApplyProfileToUi();
-        await _controlEngine.StartAsync();
+        try
+        {
+            ApplyProfileToUi();
+            await _controlEngine.StartAsync();
+        }
+        catch (Exception)
+        {
+            // P0-1 最后兜底：任何初始化异常都不能冒泡到 async void 的 App.OnStartup 导致进程崩溃。
+            // 进入只读监控模式并给出清晰提示。
+            StatusText = "风扇控制不可用（监控模式）· 初始化异常";
+            HardwareCapabilityText = "风扇控制不可用（监控模式）";
+            return;
+        }
+
         LoadChannelsFromProfile();
         HardwareCapabilityText = _controlEngine.Capability?.Summary ?? "硬件能力未知";
         FanCount = _controlEngine.Zones.Sum(z => z.Fans.Count);
-        StatusText = FanCount > 0
-            ? $"运行中 · 已识别 {FanCount} 路风扇"
-            : "运行中 · 未检测到可控风扇，请确认已安装 PawnIO 并以管理员运行";
+        StatusText = _controlEngine.Capability is { CanWriteFanPwm: false }
+            ? "风扇控制不可用（监控模式）· HAL 初始化失败"
+            : FanCount > 0
+                ? $"运行中 · 已识别 {FanCount} 路风扇"
+                : "运行中 · 未检测到可控风扇，请确认已安装 PawnIO 并以管理员运行";
     }
 
     private void ApplyProfileToUi()
