@@ -4,6 +4,7 @@ obj/
 *.user
 *.suo
 .idea/
+.worktrees/
 installer/staging/
 installer/output/
 
