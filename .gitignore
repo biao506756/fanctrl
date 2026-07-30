@@ -35,3 +35,6 @@ Thumbs.db
 # 内部设计/实现文档（本地保留，不纳入版本库）
 docs/
 CLAUDE.md
+
+# 本地 AI 工作记忆与项目数据（本地保留，不纳入版本库）
+.codebuddy/

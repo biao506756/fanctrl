@@ -2,7 +2,8 @@
 
 Windows desktop fan control application for ASRock motherboards (MVP), built on layered DDD architecture.
 
-> 内部设计文档（`docs/`、`CLAUDE.md`）仅本地保留，不纳入公开仓库。
+> 内部设计文档（`docs/`、`CLAUDE.md`）仅本地保留，不纳入公开仓库。  
+> 文档导航总入口见 [`docs/README.md`](docs/README.md)。
 
 ## Stack
 
@@ -37,7 +38,7 @@ Build a Windows **Setup.exe** installer (choose install folder, desktop shortcut
 Output example:
 
 ```
-..\releases\FanTuner_Setup_v0.2.0_2026-07-07_09-41-39.exe
+..\releases\FanTuner_Setup_v0.4_2026-07-24_09-41-39.exe
 ..\releases\FanTuner_Setup_latest.exe
 ```
 
@@ -88,6 +89,14 @@ scripts/                    # build-installer.ps1, package.ps1, generate-icon.ps
 
 > 插件加载路径为 `%AppData%\FanTuner\plugins\`，不是仓库内的固定目录。
 
+## Documentation
+
+- **文档地图（总入口）**：[`docs/README.md`](docs/README.md) — 按类别列出全部文档与状态。
+- **当前实现快照**：[`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md)
+- **规范四件套**：[架构契约](docs/ARCHITECTURE_CONTRACTS.md) · [安全底线](docs/SAFETY_INVARIANTS.md) · [硬件兼容](docs/HARDWARE_COMPATIBILITY.md) · [配置 Schema](docs/CONFIG_AND_PROFILE_SCHEMA.md)
+- **v0.5 规划**：[`DEV_PLAN_V05.md`](DEV_PLAN_V05.md)
+- 历史交付物（v0.2 / v0.4）已移至 [`docs/archive/`](docs/archive/)。
+
 ## MVP status
 
 - [x] Solution scaffold and layered architecture
@@ -95,7 +104,7 @@ scripts/                    # build-installer.ps1, package.ps1, generate-icon.ps
 - [x] Control engine loop (1s) with curve + manual modes + safety fallback
 - [x] Four-stage control loop (TelemetrySampler / ControlPolicyEngine / FanActuator / ControlStateBuilder)
 - [x] Performance metrics (CPU clock/load/power, GPU power, motherboard voltage)
-- [x] Profile persistence (schema v2, per-channel policies + global mode/manual PWM/curves) in `%AppData%\FanTuner\config.json`
+- [x] Profile persistence (schema v3, per-channel policies + global mode/manual PWM/curves) in `%AppData%\FanTuner\config.json`
 - [x] WPF dashboard + system tray + performance overlay
 - [x] CCD dual-die average temperature for curve control
 - [x] Super I/O tach via LHM reflection + motherboard fan profiles
