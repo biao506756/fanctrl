@@ -15,7 +15,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="历史趋势" Style="{StaticResource SectionTitle}"/>
-                <TextBlock Text="{Binding SummaryText}" FontSize="11"
+                <TextBlock Text="{Binding SummaryText}" FontSize="12"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,4,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

@@ -1,6 +1,8 @@
 using FanTuner.Application;
 using FanTuner.Application.Profiles;
+using FanTuner.Domain.Enums;
 using FanTuner.Domain.Services;
+using FanTuner.Domain.ValueObjects;
 
 namespace FanTuner.Application.Tests;
 
@@ -15,6 +17,31 @@ public sealed class ProfileManagerTests
         Assert.True(manager.TryCreateProfile("静音", ProfilePresetKind.Quiet, out _));
         Assert.Equal(2, manager.Profiles.Count);
         Assert.Contains(manager.Profiles, p => p.Name == "静音");
+    }
+
+    [Fact]
+    public async Task TryCreateAutoProfile_copies_the_active_pump_policy()
+    {
+        var manager = new ProfileManager(new InMemoryProfilePersistence());
+        await manager.InitializeAsync();
+        manager.UpdateChannelPolicy(new FanChannelPolicy
+        {
+            ChannelId = "nuvoton:1",
+            DisplayName = "水泵",
+            Role = FanRole.Pump,
+            Mode = ControlMode.Manual,
+            ManualDuty = 82,
+            MinimumDuty = 65,
+            MaximumDuty = 100
+        });
+
+        Assert.True(manager.TryCreateProfile("智能", ProfilePresetKind.Balanced, out _));
+
+        var created = Assert.Single(manager.Profiles.Where(profile => profile.Name == "智能"));
+        var pump = Assert.Single(created.ChannelPolicies);
+        Assert.Equal(FanRole.Pump, pump.Role);
+        Assert.Equal((byte)82, pump.ManualDuty);
+        Assert.Equal((byte)65, pump.MinimumDuty);
     }
 
     [Fact]

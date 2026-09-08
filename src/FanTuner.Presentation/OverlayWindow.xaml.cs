@@ -26,6 +26,13 @@ public partial class OverlayWindow : Window
         Opacity = settings.OverlayOpacity;
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        // 背景亚克力模糊（苹果式毛玻璃）。失败时保持半透明背景，仍可正常阅读。
+        Interop.WindowEffects.TryEnableAcrylicBlur(this, 0xB41B1D22);
+    }
+
     public void ApplyMode(Models.OverlayMode mode)
     {
         var isCompact = mode == Models.OverlayMode.Compact;

@@ -39,6 +39,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             typeof(FanCurveEditorControl));
 
     private int _dragIndex = -1;
+    private int _selectedIndex = -1;
     private bool _isDragging;
 
     public FanCurveEditorControl()
@@ -90,10 +91,10 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
         if (width < 20 || height < 20)
             return;
 
-        const double padLeft = 30;
+        const double padLeft = 38;
         const double padRight = 10;
         const double padTop = 8;
-        const double padBottom = 18;
+        const double padBottom = 24;
         var plotW = width - padLeft - padRight;
         var plotH = height - padTop - padBottom;
 
@@ -162,25 +163,25 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             var y = padTop + MapDuty(point.DutyPercent, plotH, minDuty, maxDuty);
             var ellipse = new Ellipse
             {
-                Width = 10,
-                Height = 10,
-                Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xCB, 0xA6, 0xF7)),
+                Width = i == _selectedIndex ? 16 : 12,
+                Height = i == _selectedIndex ? 16 : 12,
+                Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x60, 0xA5, 0xFA)),
                 Stroke = System.Windows.Media.Brushes.White,
-                StrokeThickness = 1,
+                StrokeThickness = i == _selectedIndex ? 2 : 1,
                 Tag = i
             };
-            Canvas.SetLeft(ellipse, x - 5);
-            Canvas.SetTop(ellipse, y - 5);
+            Canvas.SetLeft(ellipse, x - ellipse.Width / 2);
+            Canvas.SetTop(ellipse, y - ellipse.Height / 2);
             ChartCanvas.Children.Add(ellipse);
         }
     }
 
     private void DrawGrid(double left, double top, double w, double h, float minTemp, float maxTemp)
     {
-        var tempLabels = new[] { maxTemp, (maxTemp + minTemp) / 2, minTemp };
-        for (var i = 0; i < tempLabels.Length; i++)
+        var labels = FanCurveAxisLabels.Create(minTemp, maxTemp);
+        for (var i = 0; i < labels.Vertical.Count; i++)
         {
-            var y = top + h * i / (tempLabels.Length - 1);
+            var y = top + h * i / (labels.Vertical.Count - 1);
             ChartCanvas.Children.Add(new Line
             {
                 X1 = left, Y1 = y, X2 = left + w, Y2 = y,
@@ -190,8 +191,8 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
 
             var label = new TextBlock
             {
-                Text = $"{tempLabels[i]:F0}°",
-                FontSize = 10,
+                Text = labels.Vertical[i],
+                FontSize = 11,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
             };
             Canvas.SetLeft(label, 2);
@@ -199,14 +200,13 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             ChartCanvas.Children.Add(label);
         }
 
-        var dutyLabels = new[] { 100, 50, 0 };
-        for (var i = 0; i < dutyLabels.Length; i++)
+        for (var i = 0; i < labels.Horizontal.Count; i++)
         {
-            var x = left + w * i / (dutyLabels.Length - 1);
+            var x = left + w * i / (labels.Horizontal.Count - 1);
             var label = new TextBlock
             {
-                Text = $"{dutyLabels[i]}%",
-                FontSize = 10,
+                Text = labels.Horizontal[i],
+                FontSize = 11,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
             };
             Canvas.SetLeft(label, x - 10);
@@ -220,12 +220,14 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
         if (Curve is null)
             return;
 
+        ChartHost.Focus();
         var plot = GetPlotRect();
         var pos = e.GetPosition(ChartHost);
         var hitIndex = HitTestPoint(pos, plot);
         if (hitIndex >= 0)
         {
             _dragIndex = hitIndex;
+            _selectedIndex = hitIndex;
             _isDragging = true;
             ChartHost.CaptureMouse();
             e.Handled = true;
@@ -275,6 +277,7 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
         var sorted = Curve.CurvePoints.OrderBy(p => p.TemperatureCelsius).ToList();
         var point = sorted[hitIndex];
         Curve.CurvePoints.Remove(point);
+        _selectedIndex = Math.Min(hitIndex, Curve.CurvePoints.Count - 1);
         RaiseCurveChanged();
         Redraw();
         e.Handled = true;
@@ -286,9 +289,63 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
             return;
 
         var (temp, duty) = ScreenToCurve(pos, plot);
-        Curve.CurvePoints.Add(new CurvePoint(temp, duty));
+        var addedPoint = new CurvePoint(temp, duty);
+        Curve.CurvePoints.Add(addedPoint);
+        _selectedIndex = Curve.CurvePoints
+            .OrderBy(p => p.TemperatureCelsius)
+            .ToList()
+            .FindIndex(p => p == addedPoint);
         RaiseCurveChanged();
         Redraw();
+    }
+
+    private void ChartHost_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Curve is null || Curve.CurvePoints.Count == 0)
+            return;
+
+        var points = Curve.CurvePoints.OrderBy(p => p.TemperatureCelsius).ToList();
+        _selectedIndex = Math.Clamp(_selectedIndex < 0 ? 0 : _selectedIndex, 0, points.Count - 1);
+        var handled = true;
+        var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 5 : 1;
+
+        switch (e.Key)
+        {
+            case Key.Left when Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
+                UpdatePoint(_selectedIndex, points[_selectedIndex].TemperatureCelsius - step, points[_selectedIndex].DutyPercent);
+                break;
+            case Key.Right when Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
+                UpdatePoint(_selectedIndex, points[_selectedIndex].TemperatureCelsius + step, points[_selectedIndex].DutyPercent);
+                break;
+            case Key.Left:
+                _selectedIndex = Math.Max(0, _selectedIndex - 1);
+                break;
+            case Key.Right:
+                _selectedIndex = Math.Min(points.Count - 1, _selectedIndex + 1);
+                break;
+            case Key.Up:
+                UpdatePoint(_selectedIndex, points[_selectedIndex].TemperatureCelsius,
+                    (byte)Math.Clamp(points[_selectedIndex].DutyPercent + step, 0, 100));
+                break;
+            case Key.Down:
+                UpdatePoint(_selectedIndex, points[_selectedIndex].TemperatureCelsius,
+                    (byte)Math.Clamp(points[_selectedIndex].DutyPercent - step, 0, 100));
+                break;
+            case Key.Delete when points.Count > 2:
+                Curve.CurvePoints.Remove(points[_selectedIndex]);
+                _selectedIndex = Math.Min(_selectedIndex, Curve.CurvePoints.Count - 1);
+                break;
+            default:
+                handled = false;
+                break;
+        }
+
+        if (!handled)
+            return;
+
+        RaiseCurveChanged();
+        Redraw();
+        e.Handled = true;
     }
 
     private void UpdatePoint(int sortedIndex, float temp, byte duty)
@@ -332,10 +389,10 @@ public partial class FanCurveEditorControl : System.Windows.Controls.UserControl
 
     private PlotRect GetPlotRect()
     {
-        const double padLeft = 30;
+        const double padLeft = 38;
         const double padRight = 10;
         const double padTop = 8;
-        const double padBottom = 18;
+        const double padBottom = 24;
         return new PlotRect(
             padLeft,
             padTop,

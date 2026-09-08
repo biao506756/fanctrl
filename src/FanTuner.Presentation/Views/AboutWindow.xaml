@@ -5,9 +5,10 @@
         Title="关于 FanTuner" Height="340" Width="440"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        FontSize="12"
+        FontSize="13"
+        Background="{StaticResource WorkspaceBackgroundBrush}"
         ExtendsContentIntoTitleBar="True"
-        WindowBackdropType="Mica">
+        WindowBackdropType="Acrylic">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

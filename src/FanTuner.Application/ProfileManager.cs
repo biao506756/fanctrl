@@ -12,6 +12,7 @@ public sealed class ProfileManager
     private readonly IProfilePersistence _persistence;
     private readonly List<ControlProfile> _profiles = [];
     private ControlProfile _activeProfile;
+    private readonly SemaphoreSlim _persistenceGate = new(1, 1);
 
     public ProfileManager(IProfilePersistence persistence)
     {
@@ -34,16 +35,14 @@ public sealed class ProfileManager
 
     public async Task PersistAsync(CancellationToken cancellationToken = default)
     {
-        var schemaVersion = _profiles.Any(p => p.ChannelPolicies.Count > 0)
-            ? ProfileConfigurationNormalizer.CurrentSchemaVersion
-            : ProfileConfigurationNormalizer.LegacySchemaVersion;
-
         var data = ProfileConfigurationNormalizer.Normalize(new ProfileStoreData(
-            _profiles,
+            _profiles.Select(ProfileJsonSerializer.CloneProfile).ToList(),
             _activeProfile.Name,
-            schemaVersion));
+            ProfileConfigurationNormalizer.CurrentSchemaVersion));
 
-        await _persistence.SaveAsync(data, cancellationToken);
+        await _persistenceGate.WaitAsync(cancellationToken);
+        try { await _persistence.SaveAsync(data, cancellationToken); }
+        finally { _persistenceGate.Release(); }
     }
 
     public void EnsureChannelPolicies(IEnumerable<Fan> fans)
@@ -79,30 +78,21 @@ public sealed class ProfileManager
 
     public void SyncGlobalControlToChannels()
     {
-        if (_activeProfile.ChannelPolicies.Count == 0)
-            return;
-
-        var legacyCurve = _activeProfile.FanCurves.FirstOrDefault() ?? DefaultFanCurves.CreateBalancedCurve();
-
-        foreach (var policy in _activeProfile.ChannelPolicies)
-        {
-            if (policy.Role is FanRole.Pump)
-                continue;
-
-            policy.Mode = _activeProfile.Mode;
-            policy.ManualDuty = _activeProfile.ManualDuty;
-            policy.Curve = ProfileJsonSerializer.CloneCurve(legacyCurve);
-
-            DefaultFanPolicyFactory.Normalize(policy);
-        }
+        // Channel policies are the source of truth once hardware channels have
+        // been discovered. Keep this method for backwards-compatible callers,
+        // but never overwrite a channel's draft/curve from the global editor.
     }
 
     public FanChannelPolicy? GetChannelPolicy(string channelId)
         => _activeProfile.ChannelPolicies.FirstOrDefault(p =>
             p.ChannelId.Equals(channelId, StringComparison.OrdinalIgnoreCase));
 
+    public static FanChannelPolicy CloneChannelPolicy(FanChannelPolicy policy)
+        => ProfileJsonSerializer.CloneProfile(new ControlProfile { ChannelPolicies = [policy] }).ChannelPolicies[0];
+
     public void UpdateChannelPolicy(FanChannelPolicy updated)
     {
+        updated = CloneChannelPolicy(updated);
         var index = _activeProfile.ChannelPolicies.FindIndex(p =>
             p.ChannelId.Equals(updated.ChannelId, StringComparison.OrdinalIgnoreCase));
 
@@ -150,6 +140,7 @@ public sealed class ProfileManager
 
         var profile = ProfilePresets.Create(preset, trimmed);
         profile.IsActive = false;
+        CopyActivePumpPolicies(profile);
         ApplyPumpFixedPreset(profile, preset);
         AddProfile(profile);
         return true;
@@ -266,14 +257,16 @@ public sealed class ProfileManager
     public void UpdateManualDuty(byte duty)
     {
         _activeProfile.ManualDuty = Math.Clamp(duty, (byte)20, (byte)100);
-        SyncGlobalControlToChannels();
     }
 
     public void UpdateMode(ControlMode mode)
     {
         _activeProfile.Mode = mode;
-        SyncGlobalControlToChannels();
     }
+
+    public void UpdateCoolingPreference(int preference) => _activeProfile.CoolingPreference = preference;
+
+    public void UpdateLoadAwareCooling(bool enabled) => _activeProfile.UseLoadAwareCooling = enabled;
 
     public void UpdateGlobalCurve(FanCurve curve)
     {
@@ -295,5 +288,18 @@ public sealed class ProfileManager
             policy.MinimumDuty = DefaultFanPolicyFactory.PumpMinimumDuty;
             DefaultFanPolicyFactory.Normalize(policy);
         }
+    }
+
+    private void CopyActivePumpPolicies(ControlProfile target)
+    {
+        var pumpPolicies = _activeProfile.ChannelPolicies
+            .Where(policy => policy.Role == FanRole.Pump)
+            .ToList();
+
+        if (pumpPolicies.Count == 0)
+            return;
+
+        var source = new ControlProfile { ChannelPolicies = pumpPolicies };
+        target.ChannelPolicies = ProfileJsonSerializer.CloneProfile(source).ChannelPolicies;
     }
 }

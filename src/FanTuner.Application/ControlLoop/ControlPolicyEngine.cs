@@ -1,4 +1,5 @@
 using FanTuner.Application.Policies;
+using FanTuner.Application.Diagnostics;
 using FanTuner.Domain.Enums;
 using FanTuner.Domain.Services;
 using FanTuner.Domain.ValueObjects;
@@ -10,21 +11,29 @@ public sealed class ControlPolicyEngine
     private readonly SafetyPolicy _safety;
     private readonly ChannelPolicyResolver _channelResolver;
     private readonly TemperatureSourceResolver _temperatureResolver;
+    private readonly SmartAirflowPolicyEngine _smartAirflow;
+    private readonly AdaptiveCoolingPolicyEngine _adaptiveCooling;
 
     public ControlPolicyEngine(
         SafetyPolicy safety,
         ChannelPolicyResolver? channelResolver = null,
-        TemperatureSourceResolver? temperatureResolver = null)
+        TemperatureSourceResolver? temperatureResolver = null,
+        SmartAirflowPolicyEngine? smartAirflow = null,
+        AdaptiveCoolingPolicyEngine? adaptiveCooling = null)
     {
         _safety = safety;
         _channelResolver = channelResolver ?? new ChannelPolicyResolver();
         _temperatureResolver = temperatureResolver ?? new TemperatureSourceResolver();
+        _smartAirflow = smartAirflow ?? new SmartAirflowPolicyEngine(_temperatureResolver);
+        _adaptiveCooling = adaptiveCooling ?? new AdaptiveCoolingPolicyEngine();
     }
 
     public FanControlPlan BuildPlan(
         TelemetrySnapshot snapshot,
         ControlProfile profile,
-        bool isControlSuspended)
+        bool isControlSuspended,
+        FanDebugOverride? debugOverride = null,
+        bool updateAdaptiveState = true)
     {
         var controllable = snapshot.Fans.Where(f => f.IsControllable && !f.IsGpu).ToList();
         var usePerChannel = profile.ChannelPolicies.Count > 0;
@@ -50,11 +59,11 @@ public sealed class ControlPolicyEngine
             if (usePerChannel)
             {
                 var policy = _channelResolver.Resolve(profile, fan);
-                targets.Add(BuildChannelTarget(fan, policy, snapshot));
+                targets.Add(BuildChannelTarget(fan, policy, profile, snapshot, debugOverride, updateAdaptiveState));
             }
             else
             {
-                targets.Add(BuildLegacyTarget(fan, profile, snapshot));
+                targets.Add(BuildLegacyTarget(fan, profile, snapshot, debugOverride, updateAdaptiveState));
             }
         }
 
@@ -81,10 +90,18 @@ public sealed class ControlPolicyEngine
             "退出前恢复安全转速");
     }
 
-    private FanControlTarget BuildChannelTarget(FanTelemetry fan, FanChannelPolicy policy, TelemetrySnapshot snapshot)
+    private FanControlTarget BuildChannelTarget(
+        FanTelemetry fan,
+        FanChannelPolicy policy,
+        ControlProfile profile,
+        TelemetrySnapshot snapshot,
+        FanDebugOverride? debugOverride,
+        bool updateAdaptiveState)
     {
         byte duty;
+        byte rawDuty = 0;
         ControlDutyReason reason;
+        TemperatureResolution temperature = default;
 
         if (policy.Mode == ControlMode.Manual || policy.Role == FanRole.Pump)
         {
@@ -93,7 +110,7 @@ public sealed class ControlPolicyEngine
         }
         else
         {
-            var temperature = _temperatureResolver.Resolve(policy.TemperatureSource, snapshot);
+            temperature = _temperatureResolver.Resolve(policy.TemperatureSource, snapshot);
             if (!temperature.IsValid)
             {
                 duty = _safety.GetSafeFallbackDuty();
@@ -101,31 +118,139 @@ public sealed class ControlPolicyEngine
             }
             else
             {
-                duty = FanCurveCalculator.CalculateDuty(policy.Curve, temperature.Value, fan.LastAppliedDuty);
+                rawDuty = FanCurveCalculator.CalculateDuty(policy.Curve, temperature.Value);
+                duty = FanCurveCalculator.ApplySmoothing(
+                    rawDuty, fan.LastAppliedDuty, policy.Curve.Hysteresis, policy.Curve.StepSize);
                 reason = ControlDutyReason.Curve;
             }
         }
 
+        if (profile.UseSmartAirflow
+            && policy.Mode != ControlMode.Manual
+            && policy.Role != FanRole.Pump
+            && policy.Role != FanRole.Chipset
+            && policy.AirflowRole != AirflowRole.Unknown)
+        {
+            var rawAirflowDuty = _smartAirflow.ResolveRawDuty(policy, snapshot);
+            if (rawAirflowDuty is not null)
+            {
+                rawDuty = rawAirflowDuty.Value;
+                duty = FanCurveCalculator.ApplySmoothing(
+                    rawDuty, fan.LastAppliedDuty, policy.Curve.Hysteresis, policy.Curve.StepSize);
+            }
+            else
+            {
+                duty = _smartAirflow.ResolveDuty(policy, fan, snapshot, duty);
+            }
+            var airflowTemperature = _smartAirflow.ResolveTemperature(policy.AirflowRole, snapshot);
+            if (airflowTemperature.IsValid)
+                temperature = airflowTemperature;
+            reason = ControlDutyReason.SmartAirflow;
+        }
+
+        if (profile.UseLoadAwareCooling
+            && policy.Mode != ControlMode.Manual
+            && policy.Role is not (FanRole.Pump or FanRole.Chipset)
+            && temperature.IsValid)
+        {
+            var adaptive = _adaptiveCooling.Resolve(
+                policy,
+                fan,
+                snapshot,
+                rawDuty,
+                profile.CoolingPreference,
+                updateAdaptiveState);
+            duty = adaptive.TargetDuty;
+            if (adaptive.BoostDuty > 0 || adaptive.CpuLoad is not null)
+                reason = adaptive.Reason;
+        }
+
+        if (Matches(debugOverride, fan))
+        {
+            duty = ClampDuty(debugOverride!.TargetDuty, policy.MinimumDuty, policy.MaximumDuty);
+            reason = ControlDutyReason.DebugOverride;
+        }
+
         duty = ClampDuty(duty, policy.MinimumDuty, policy.MaximumDuty);
-        return new FanControlTarget(fan.ControllerId, fan.Index, duty, reason, ShouldWrite: true);
+        return new FanControlTarget(
+            fan.ControllerId,
+            fan.Index,
+            duty,
+            reason,
+            ShouldWrite: true,
+            TemperatureCelsius: temperature.IsValid ? temperature.Value : null,
+            TemperatureSource: temperature.IsValid ? temperature.SourceLabel : null);
     }
 
-    private static FanControlTarget BuildLegacyTarget(FanTelemetry fan, ControlProfile profile, TelemetrySnapshot snapshot)
+    public void ResetAdaptiveState() => _adaptiveCooling.Reset();
+
+    private FanControlTarget BuildLegacyTarget(
+        FanTelemetry fan,
+        ControlProfile profile,
+        TelemetrySnapshot snapshot,
+        FanDebugOverride? debugOverride,
+        bool updateAdaptiveState)
     {
         var curve = profile.FanCurves.ElementAtOrDefault(fan.Index)
                     ?? profile.FanCurves.FirstOrDefault()
                     ?? new FanCurve();
 
-        var (duty, reason) = profile.Mode switch
+        byte duty;
+        byte rawDuty = 0;
+        ControlDutyReason reason;
+        if (profile.Mode == ControlMode.Curve)
         {
-            ControlMode.Manual => (profile.ManualDuty, ControlDutyReason.Manual),
-            ControlMode.Curve => (
-                FanCurveCalculator.CalculateDuty(curve, snapshot.CpuTemperature.Value, fan.LastAppliedDuty),
-                ControlDutyReason.Curve),
-            _ => (profile.ManualDuty, ControlDutyReason.Manual)
-        };
+            rawDuty = FanCurveCalculator.CalculateDuty(curve, snapshot.CpuTemperature.Value);
+            duty = FanCurveCalculator.ApplySmoothing(
+                rawDuty, fan.LastAppliedDuty, curve.Hysteresis, curve.StepSize);
+            reason = ControlDutyReason.Curve;
+        }
+        else
+        {
+            duty = profile.ManualDuty;
+            reason = ControlDutyReason.Manual;
+        }
 
-        return new FanControlTarget(fan.ControllerId, fan.Index, duty, reason, ShouldWrite: true);
+        var temperature = new TemperatureResolution(
+            snapshot.CpuTemperature.Value,
+            snapshot.CpuTemperature.Value is > 0 and < 110,
+            snapshot.CpuTemperature.SourceLabel);
+        if (profile.UseLoadAwareCooling
+            && profile.Mode != ControlMode.Manual
+            && fan.Role is not (FanRole.Pump or FanRole.Chipset)
+            && temperature.IsValid)
+        {
+            var legacyPolicy = new FanChannelPolicy
+            {
+                ChannelId = FanChannelIds.Format(fan.ControllerId, fan.Index),
+                Role = fan.Role,
+                Mode = profile.Mode,
+                ManualDuty = profile.ManualDuty,
+                Curve = curve,
+                MinimumDuty = fan.IsPump ? (byte)60 : (byte)20,
+                MaximumDuty = 100
+            };
+            var adaptive = _adaptiveCooling.Resolve(legacyPolicy, fan, snapshot, rawDuty, profile.CoolingPreference, updateAdaptiveState);
+            duty = adaptive.TargetDuty;
+            if (adaptive.BoostDuty > 0 || adaptive.CpuLoad is not null)
+                reason = adaptive.Reason;
+        }
+
+        if (Matches(debugOverride, fan))
+        {
+            var minimum = fan.IsPump || fan.Role == FanRole.Pump ? (byte)60 : (byte)20;
+            duty = ClampDuty(debugOverride!.TargetDuty, minimum, 100);
+            reason = ControlDutyReason.DebugOverride;
+        }
+
+        return new FanControlTarget(
+            fan.ControllerId,
+            fan.Index,
+            duty,
+            reason,
+            ShouldWrite: true,
+            TemperatureCelsius: temperature.IsValid ? temperature.Value : null,
+            TemperatureSource: temperature.IsValid ? temperature.SourceLabel : null);
     }
 
     private FanControlPlan CreateSuspendedPlan(IReadOnlyList<FanTelemetry> controllable, ControlMode mode)
@@ -158,4 +283,9 @@ public sealed class ControlPolicyEngine
 
     private static byte ClampDuty(byte duty, byte minimum, byte maximum)
         => Math.Clamp(duty, minimum, maximum);
+
+    private static bool Matches(FanDebugOverride? debugOverride, FanTelemetry fan)
+        => debugOverride is not null
+           && debugOverride.ControllerId.Equals(fan.ControllerId, StringComparison.OrdinalIgnoreCase)
+           && debugOverride.FanIndex == fan.Index;
 }

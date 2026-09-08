@@ -8,7 +8,7 @@ FanTuner 是 Windows 主板风扇控制工具。
   • Windows 10 / 11 64 位
   • 安装与运行均需管理员权限（UAC 提升）
   • 建议预先安装 PawnIO 驱动（LibreHardwareMonitor 生态）
-    下载：https://github.com/ioncodes/PawnIO/releases
+    下载：https://github.com/namazso/PawnIO.Setup/releases/latest
   • 安装前请关闭其他风扇控制软件，避免 PWM 冲突
 
 配置保存位置：

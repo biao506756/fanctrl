@@ -18,7 +18,10 @@ public static class LhmSensorMapper
             if (type == TelemetryMetricType.Unknown)
                 continue;
 
-            if (!IsValueInRange(type, sensor.Value))
+            // LHM Data is GiB; SmallData (including VRAM) is MiB.
+            // Keep the original identity/name while publishing one capacity unit.
+            var value = sensor.Type == SensorType.SmallData ? sensor.Value / 1024f : sensor.Value;
+            if (!float.IsFinite(sensor.Value) || !IsValueInRange(type, value))
                 continue;
 
             metrics.Add(new TelemetryMetric(
@@ -28,7 +31,7 @@ public static class LhmSensorMapper
                 type,
                 ResolveGroup(sensor),
                 ResolveUnit(type),
-                sensor.Value,
+                value,
                 true));
         }
 
@@ -45,6 +48,7 @@ public static class LhmSensorMapper
         SensorType.Power => TelemetryMetricType.Power,
         SensorType.Current => TelemetryMetricType.Current,
         SensorType.Control => TelemetryMetricType.FanDuty,
+        SensorType.Data or SensorType.SmallData => TelemetryMetricType.Data,
         _ => TelemetryMetricType.Unknown
     };
 
@@ -52,23 +56,38 @@ public static class LhmSensorMapper
     {
         var hardware = sensor.HardwareName;
         var name = sensor.Name;
+        var identifier = sensor.Identifier;
 
         if (sensor.Type == SensorType.Fan || sensor.Type == SensorType.Control)
             return TelemetryMetricGroup.Fan;
 
-        if (ContainsAny(hardware, "Motherboard", "Mainboard", "ASRock", "ASUS", "MSI", "Gigabyte")
-            || ContainsAny(name, "VRM", "PCH", "Chipset", "SOC", "Southbridge", "+12V", "+5V", "+3.3V"))
+        // Stable LHM hardware paths disambiguate Intel GPUs, CPU SoC power and
+        // Super I/O sensors named CPU Core. Names remain a legacy fixture fallback.
+        if (StartsWithAny(identifier, "/gpu-"))
+            return TelemetryMetricGroup.Gpu;
+        if (StartsWithAny(identifier, "/amdcpu/", "/intelcpu/", "/genericcpu/"))
+            return TelemetryMetricGroup.Cpu;
+        if (StartsWithAny(identifier, "/ram/", "/vram/"))
+            return TelemetryMetricGroup.Memory;
+        if (StartsWithAny(identifier, "/lpc/", "/motherboard/"))
             return TelemetryMetricGroup.Motherboard;
 
         if (ContainsAny(hardware, "NVIDIA", "GeForce", "Radeon", "AMD GPU")
             || ContainsAny(name, "GPU", "Graphics"))
             return TelemetryMetricGroup.Gpu;
 
+        if (ContainsAny(hardware, "Memory", "RAM"))
+            return TelemetryMetricGroup.Memory;
+
+        if (ContainsAny(hardware, "Motherboard", "Mainboard", "ASRock", "ASUS", "MSI", "Gigabyte", "SuperIO", "ITE", "Nuvoton"))
+            return TelemetryMetricGroup.Motherboard;
+
         if (ContainsAny(hardware, "CPU", "Ryzen", "Intel", "AMD")
             || ContainsAny(name, "CCD", "Core", "Package", "Tctl", "Tdie"))
             return TelemetryMetricGroup.Cpu;
 
-        if (ContainsAny(hardware, "System", "Chipset", "SuperIO", "ITE", "Nuvoton"))
+        if (ContainsAny(hardware, "System", "Chipset")
+            || ContainsAny(name, "VRM", "PCH", "Chipset", "Southbridge", "+12V", "+5V", "+3.3V"))
             return TelemetryMetricGroup.Motherboard;
 
         return TelemetryMetricGroup.Other;
@@ -84,6 +103,7 @@ public static class LhmSensorMapper
         TelemetryMetricType.Current => "A",
         TelemetryMetricType.FanSpeed => "RPM",
         TelemetryMetricType.FanDuty => "%",
+        TelemetryMetricType.Data => "GiB",
         _ => string.Empty
     };
 
@@ -97,8 +117,12 @@ public static class LhmSensorMapper
         TelemetryMetricType.Current => value is >= 0 and < 200,
         TelemetryMetricType.FanSpeed => value is >= 0 and < 20000,
         TelemetryMetricType.FanDuty => value is >= 0 and <= 100,
+        TelemetryMetricType.Data => float.IsFinite(value) && value >= 0,
         _ => !float.IsNaN(value) && !float.IsInfinity(value)
     };
+
+    private static bool StartsWithAny(string text, params string[] prefixes)
+        => prefixes.Any(prefix => text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
     private static bool ContainsAny(string text, params string[] needles)
     {

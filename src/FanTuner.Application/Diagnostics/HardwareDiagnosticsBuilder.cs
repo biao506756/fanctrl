@@ -36,21 +36,26 @@ public sealed class HardwareDiagnosticsBuilder
     {
         var profile = hardwareSession.FanTachService.ActiveProfile;
         var isVerified = MotherboardFanProfiles.IsVerified(profile);
-        var fans = state.Zones.SelectMany(z => z.Fans).ToList();
+        var fans = state.Zones
+            .SelectMany(z => z.Fans)
+            .Where(f => f.IsControllable && !f.IsGpu)
+            .ToList();
         var channels = new List<ChannelDiagnosticRow>();
 
         foreach (var fan in fans)
         {
             var pwmIndex = fan.Index;
-            var tachIndex = fan.Index + 1;
+            var mappedChannel = MotherboardFanProfiles.FindByPwmIndex(profile, pwmIndex);
+            var tachIndex = mappedChannel?.TachIndex ?? fan.Index;
             channels.Add(new ChannelDiagnosticRow(
                 pwmIndex,
                 tachIndex,
                 fan.ControllerId,
                 fan.Name,
-                string.IsNullOrWhiteSpace(fan.DisplayName) ? fan.Name : fan.DisplayName,
-                fan.Role,
-                isVerified && fan.IsControllable && !fan.IsGpu,
+                mappedChannel?.DisplayName
+                    ?? (string.IsNullOrWhiteSpace(fan.DisplayName) ? fan.Name : fan.DisplayName),
+                mappedChannel?.Role ?? fan.Role,
+                isVerified && mappedChannel is not null,
                 fan.IsControllable,
                 fan.CurrentSpeed,
                 fan.CurrentDuty,
@@ -74,6 +79,9 @@ public sealed class HardwareDiagnosticsBuilder
 
     private static bool IsRunningAsAdministrator()
     {
+        if (!OperatingSystem.IsWindows())
+            return false;
+
         try
         {
             using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();

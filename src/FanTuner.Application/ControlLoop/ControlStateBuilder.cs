@@ -85,9 +85,9 @@ public sealed class ControlStateBuilder
             snapshot.Timestamp,
             safety,
             message,
-            snapshot.Metrics,
-            capability,
-            alerts);
+            snapshot.Metrics,
+            capability,
+            alerts,
+            plan.Targets);
     }
-}
-
+}

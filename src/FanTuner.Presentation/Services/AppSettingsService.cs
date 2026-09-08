@@ -38,16 +38,17 @@ public sealed class AppSettingsService
 
     public async Task SaveAsync(CancellationToken cancellationToken = default)
     {
-        var existing = await _configRepository.LoadAsync(cancellationToken);
-        existing.StartWithWindows = StartWithWindows;
-        existing.StartMinimized = StartMinimized;
-        existing.OverlayVisible = OverlayVisible;
-        existing.OverlayMode = OverlayMode.ToString();
-        existing.OverlayOpacity = OverlayOpacity;
-        existing.OverlayLeft = OverlayLeft;
-        existing.OverlayTop = OverlayTop;
-        existing.HasCompletedFirstRun = HasCompletedFirstRun;
-        existing.FirstRunCompletedVersion = FirstRunCompletedVersion;
-        await _configRepository.SaveAsync(existing, cancellationToken);
+        await _configRepository.UpdateAsync(existing =>
+        {
+            existing.StartWithWindows = StartWithWindows;
+            existing.StartMinimized = StartMinimized;
+            existing.OverlayVisible = OverlayVisible;
+            existing.OverlayMode = OverlayMode.ToString();
+            existing.OverlayOpacity = OverlayOpacity;
+            existing.OverlayLeft = OverlayLeft;
+            existing.OverlayTop = OverlayTop;
+            existing.HasCompletedFirstRun = HasCompletedFirstRun;
+            existing.FirstRunCompletedVersion = FirstRunCompletedVersion;
+        }, cancellationToken);
     }
 }

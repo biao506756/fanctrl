@@ -32,6 +32,20 @@ public sealed class SafetyDiagnosticsBuilder
                 "未识别主板型号，风扇通道映射为通用 fallback"));
         }
 
+        if (capability is { CanWriteFanPwm: false })
+        {
+            alerts.Add(new SafetyAlert(
+                SafetyAlertSeverity.Warning,
+                "PWM 写入不可用；当前仅监控，请安装 PawnIO 并确认管理员权限"));
+        }
+
+        if (capability is { CanReadFanRpm: false })
+        {
+            alerts.Add(new SafetyAlert(
+                SafetyAlertSeverity.Warning,
+                "主板风扇转速读取不可用，请在硬件诊断中核对 Tach 通道"));
+        }
+
         alerts.AddRange(_pumpSafety.Evaluate(snapshot.Fans));
 
         SafetyState? elevated = null;

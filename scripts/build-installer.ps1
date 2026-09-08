@@ -44,7 +44,7 @@ $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $Project = Join-Path $RepoRoot "src\FanTuner.Presentation\FanTuner.Presentation.csproj"
 $IssFile = Join-Path $RepoRoot "installer\FanTuner.iss"
 $StagingDir = Join-Path $RepoRoot "installer\staging"
-$ReleasesRoot = Join-Path (Split-Path $RepoRoot -Parent) "releases"
+$ReleasesRoot = Join-Path $RepoRoot "releases"
 
 $stamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $version = "0.0.0"

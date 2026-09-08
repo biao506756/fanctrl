@@ -90,7 +90,6 @@ public static class DefaultFanPolicyFactory
     {
         policy.ManualDuty = Math.Clamp(policy.ManualDuty, (byte)0, (byte)100);
         policy.MinimumDuty = Math.Clamp(policy.MinimumDuty, (byte)0, (byte)100);
-        policy.MaximumDuty = Math.Clamp(policy.MaximumDuty, policy.MinimumDuty, (byte)100);
 
         if (policy.Role == FanRole.Pump)
         {
@@ -100,6 +99,8 @@ public static class DefaultFanPolicyFactory
             if (policy.ManualDuty < policy.MinimumDuty)
                 policy.ManualDuty = policy.MinimumDuty;
         }
+
+        policy.MaximumDuty = Math.Clamp(policy.MaximumDuty, policy.MinimumDuty, (byte)100);
 
         if (policy.Curve.CurvePoints.Count == 0)
             policy.Curve = CloneCurve(DefaultFanCurves.CreateBalancedCurve());

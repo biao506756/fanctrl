@@ -28,6 +28,60 @@ public partial class App : System.Windows.Application
     private TrayIconService? _trayIconService;
 
     private bool _launchedMinimized;
+    private Task? _shutdownTask;
+    private bool _shutdownCompleted;
+
+    public void RequestShutdown()
+    {
+        if (_shutdownTask is not null)
+            return;
+
+        _shutdownTask = ShutdownGracefullyAsync();
+    }
+
+    private async Task ShutdownGracefullyAsync()
+    {
+        var host = _host;
+        if (host is null)
+        {
+            _shutdownCompleted = true;
+            Shutdown();
+            return;
+        }
+
+        var engine = host.Services.GetRequiredService<FanTuner.Application.ControlEngine>();
+        try
+        {
+            await host.Services.GetRequiredService<MainViewModel>().FlushPendingPreferencesAsync();
+            await host.Services.GetRequiredService<ShellViewModel>().PersistOnExitAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"FanTuner exit persistence failed: {ex}");
+        }
+        finally
+        {
+            try { host.Services.GetRequiredService<OverlayWindowService>().Dispose(); }
+            finally
+            {
+                try { await engine.DisposeAsync(); }
+                finally
+                {
+                    try { await host.StopAsync(); }
+                    finally
+                    {
+                        try { host.Dispose(); }
+                        finally
+                        {
+                            _host = null;
+                            _shutdownCompleted = true;
+                            Shutdown();
+                        }
+                    }
+                }
+            }
+        }
+    }
 
 
 
@@ -137,7 +191,7 @@ public partial class App : System.Windows.Application
 
 
 
-        await viewModel.InitializeAsync();
+        await viewModel.PrepareAsync();
 
         _host.Services.GetRequiredService<HistoryViewModel>().Initialize();
 
@@ -149,13 +203,15 @@ public partial class App : System.Windows.Application
 
         {
 
-            Shutdown();
+            RequestShutdown();
 
             return;
 
         }
 
 
+
+        await viewModel.StartAsync();
 
         shell.LoadFromSettings();
 
@@ -181,27 +237,35 @@ public partial class App : System.Windows.Application
 
     {
 
-        if (_host is not null)
+        // Normal user exits go through RequestShutdown and finish cleanup before
+        // Shutdown() is called. This remains a fallback for external shutdowns.
+        if (!_shutdownCompleted && _host is not null)
 
         {
-
-            var shell = _host.Services.GetRequiredService<ShellViewModel>();
-
-            await shell.PersistOnExitAsync();
-
-
-
-            _host.Services.GetRequiredService<OverlayWindowService>().Dispose();
-
-
-
-            var engine = _host.Services.GetRequiredService<FanTuner.Application.ControlEngine>();
-
-            await engine.DisposeAsync();
-
-            await _host.StopAsync();
-
-            _host.Dispose();
+            var host = _host;
+            var engine = host.Services.GetRequiredService<FanTuner.Application.ControlEngine>();
+            try
+            {
+                await host.Services.GetRequiredService<MainViewModel>().FlushPendingPreferencesAsync();
+                await host.Services.GetRequiredService<ShellViewModel>().PersistOnExitAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"FanTuner exit persistence failed: {ex}");
+            }
+            finally
+            {
+                try { host.Services.GetRequiredService<OverlayWindowService>().Dispose(); }
+                finally
+                {
+                    try { await engine.DisposeAsync(); }
+                    finally
+                    {
+                        try { await host.StopAsync(); }
+                        finally { host.Dispose(); }
+                    }
+                }
+            }
 
         }
 
@@ -214,4 +278,3 @@ public partial class App : System.Windows.Application
     }
 
 }
-

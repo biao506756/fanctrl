@@ -25,23 +25,29 @@ public static class FanCurveCalculator
 
         targetDuty = Math.Clamp(targetDuty, curve.MinDuty, curve.MaxDuty);
 
-        if (previousDuty.HasValue && curve.Hysteresis > 0)
+        targetDuty = ApplySmoothing(targetDuty, previousDuty, curve.Hysteresis, curve.StepSize);
+        return Math.Clamp(targetDuty, curve.MinDuty, curve.MaxDuty);
+    }
+
+    public static byte ApplySmoothing(byte targetDuty, byte? previousDuty, float hysteresis, byte stepSize)
+    {
+        if (previousDuty.HasValue && hysteresis > 0)
         {
             var delta = targetDuty - previousDuty.Value;
-            if (Math.Abs(delta) < curve.Hysteresis)
+            if (Math.Abs(delta) < hysteresis)
                 targetDuty = previousDuty.Value;
         }
 
-        if (previousDuty.HasValue && curve.StepSize > 0)
+        if (previousDuty.HasValue && stepSize > 0)
         {
             var stepDelta = targetDuty - previousDuty.Value;
-            if (stepDelta > curve.StepSize)
-                targetDuty = (byte)(previousDuty.Value + curve.StepSize);
-            else if (stepDelta < -curve.StepSize)
-                targetDuty = (byte)(previousDuty.Value - curve.StepSize);
+            if (stepDelta > stepSize)
+                targetDuty = (byte)(previousDuty.Value + stepSize);
+            else if (stepDelta < -stepSize)
+                targetDuty = (byte)(previousDuty.Value - stepSize);
         }
 
-        return Math.Clamp(targetDuty, curve.MinDuty, curve.MaxDuty);
+        return targetDuty;
     }
 
     private static byte Interpolate(IReadOnlyList<CurvePoint> points, float temperature)

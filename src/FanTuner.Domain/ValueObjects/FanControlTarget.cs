@@ -7,4 +7,6 @@ public sealed record FanControlTarget(
     int FanIndex,
     byte TargetDuty,
     ControlDutyReason Reason,
-    bool ShouldWrite);
+    bool ShouldWrite,
+    float? TemperatureCelsius = null,
+    string? TemperatureSource = null);

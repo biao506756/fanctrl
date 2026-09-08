@@ -13,4 +13,14 @@ public sealed class FanChannelPolicy
     public TemperatureSourceMode TemperatureSource { get; set; } = TemperatureSourceMode.CpuCcdAverage;
     public byte MinimumDuty { get; set; } = 20;
     public byte MaximumDuty { get; set; } = 100;
+    public AirflowRole AirflowRole { get; set; } = AirflowRole.Unknown;
+    public FanMountLocation MountLocation { get; set; } = FanMountLocation.Unknown;
+
+    private int _airflowDutyOffset;
+
+    public int AirflowDutyOffset
+    {
+        get => _airflowDutyOffset;
+        set => _airflowDutyOffset = Math.Clamp(value, -20, 20);
+    }
 }

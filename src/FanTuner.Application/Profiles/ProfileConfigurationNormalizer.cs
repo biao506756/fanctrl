@@ -8,11 +8,14 @@ namespace FanTuner.Application.Profiles;
 public static class ProfileConfigurationNormalizer
 {
     public const int LegacySchemaVersion = 1;
-    public const int CurrentSchemaVersion = 2;
+    public const int PerChannelPolicySchemaVersion = 2;
+    public const int CurrentSchemaVersion = 4;
 
     public static ProfileStoreData Normalize(ProfileStoreData input)
     {
-        var schemaVersion = input.SchemaVersion <= 0 ? 1 : input.SchemaVersion;
+        var schemaVersion = input.SchemaVersion <= 0 ? LegacySchemaVersion : input.SchemaVersion;
+        if (schemaVersion >= PerChannelPolicySchemaVersion && schemaVersion < CurrentSchemaVersion)
+            schemaVersion = CurrentSchemaVersion;
         var profiles = input.Profiles.Select(NormalizeProfile).Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
 
         if (profiles.Count == 0)
@@ -29,6 +32,7 @@ public static class ProfileConfigurationNormalizer
     {
         profile.Name = string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name.Trim();
         profile.ManualDuty = Math.Clamp(profile.ManualDuty, (byte)20, (byte)100);
+        profile.CoolingPreference = Math.Clamp(profile.CoolingPreference, 0, 100);
 
         if (profile.FanCurves.Count == 0)
             profile.FanCurves.Add(DefaultFanCurves.CreateBalancedCurve());

@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,18 +17,20 @@ public partial class TemperatureChartControl : System.Windows.Controls.UserContr
 
     public static readonly DependencyProperty MinTemperatureProperty =
         DependencyProperty.Register(nameof(MinTemperature), typeof(float), typeof(TemperatureChartControl),
-            new PropertyMetadata(20f, OnValuesChanged));
+            new PropertyMetadata(20f, OnVisualPropertyChanged));
 
     public static readonly DependencyProperty MaxTemperatureProperty =
         DependencyProperty.Register(nameof(MaxTemperature), typeof(float), typeof(TemperatureChartControl),
-            new PropertyMetadata(100f, OnValuesChanged));
+            new PropertyMetadata(100f, OnVisualPropertyChanged));
 
-    private INotifyCollectionChanged? _subscribed;
+    private readonly ObservableSeriesObserver _seriesObserver;
 
     public TemperatureChartControl()
     {
+        _seriesObserver = new ObservableSeriesObserver(Redraw);
         InitializeComponent();
-        Loaded += (_, _) => Redraw();
+        Loaded += (_, _) => _seriesObserver.Observe(Values);
+        Unloaded += (_, _) => _seriesObserver.Observe(null);
         SizeChanged += (_, _) => Redraw();
     }
 
@@ -56,17 +57,14 @@ public partial class TemperatureChartControl : System.Windows.Controls.UserContr
         if (d is not TemperatureChartControl chart)
             return;
 
-        if (chart._subscribed is not null)
-            chart._subscribed.CollectionChanged -= chart.OnCollectionChanged;
-
-        chart._subscribed = e.NewValue as INotifyCollectionChanged;
-        if (chart._subscribed is not null)
-            chart._subscribed.CollectionChanged += chart.OnCollectionChanged;
-
-        chart.Redraw();
+        chart._seriesObserver.Observe(e.NewValue as IEnumerable<float>);
     }
 
-    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => Redraw();
+    private static void OnVisualPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TemperatureChartControl chart)
+            chart._seriesObserver.RefreshVisual();
+    }
 
     private void Redraw()
     {
@@ -91,7 +89,10 @@ public partial class TemperatureChartControl : System.Windows.Controls.UserContr
 
         var data = Values?.ToList() ?? [];
         if (data.Count == 0)
+        {
+            DrawEmptyState(width, height);
             return;
+        }
 
         var points = new PointCollection();
         for (var i = 0; i < data.Count; i++)
@@ -126,7 +127,7 @@ public partial class TemperatureChartControl : System.Windows.Controls.UserContr
             var label = new TextBlock
             {
                 Text = $"{labels[i]:F0}°",
-                FontSize = 10,
+                FontSize = 11,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
             };
             Canvas.SetLeft(label, 2);
@@ -142,5 +143,18 @@ public partial class TemperatureChartControl : System.Windows.Controls.UserContr
         var clamped = Math.Clamp(temp, min, max);
         var ratio = (clamped - min) / (max - min);
         return plotHeight * (1 - ratio);
+    }
+
+    private void DrawEmptyState(double width, double height)
+    {
+        var label = new TextBlock
+        {
+            Text = "等待采样数据",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
+        };
+        Canvas.SetLeft(label, Math.Max(30, width / 2 - 42));
+        Canvas.SetTop(label, Math.Max(8, height / 2 - 10));
+        ChartCanvas.Children.Add(label);
     }
 }

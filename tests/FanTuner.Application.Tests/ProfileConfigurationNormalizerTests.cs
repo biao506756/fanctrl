@@ -1,6 +1,7 @@
 using FanTuner.Application.Profiles;
 using FanTuner.Domain.Enums;
 using FanTuner.Domain.ValueObjects;
+using System.Text.Json;
 
 namespace FanTuner.Application.Tests;
 
@@ -66,5 +67,44 @@ public sealed class ProfileConfigurationNormalizerTests
         var normalized = ProfileConfigurationNormalizer.NormalizeProfile(profile);
 
         Assert.Equal(ControlMode.Curve, normalized.Mode);
+    }
+
+    [Fact]
+    public void Normalize_v2_profile_upgrades_to_v4_with_safe_smart_airflow_defaults()
+    {
+        var profile = new ControlProfile
+        {
+            Name = "Existing",
+            ChannelPolicies =
+            [
+                new FanChannelPolicy
+                {
+                    ChannelId = "nuvoton:3",
+                    DisplayName = "机箱风扇 1",
+                    Role = FanRole.Chassis
+                }
+            ]
+        };
+
+        var result = ProfileConfigurationNormalizer.Normalize(new ProfileStoreData([profile], "Existing", 2));
+        var serialized = JsonSerializer.SerializeToDocument(result.Profiles[0]);
+        var channel = serialized.RootElement.GetProperty("ChannelPolicies")[0];
+
+        Assert.Equal(4, result.SchemaVersion);
+        Assert.False(serialized.RootElement.GetProperty("UseSmartAirflow").GetBoolean());
+        Assert.Equal(0, channel.GetProperty("AirflowRole").GetInt32());
+        Assert.Equal(0, channel.GetProperty("MountLocation").GetInt32());
+        Assert.Equal(0, channel.GetProperty("AirflowDutyOffset").GetInt32());
+    }
+
+    [Fact]
+    public void Normalize_v2_legacy_smart_mode_does_not_enable_smart_airflow()
+    {
+        var profile = new ControlProfile { Name = "旧智能", Mode = ControlMode.Smart };
+
+        var result = ProfileConfigurationNormalizer.Normalize(new ProfileStoreData([profile], "旧智能", 2));
+
+        Assert.Equal(ControlMode.Curve, result.Profiles[0].Mode);
+        Assert.False(result.Profiles[0].UseSmartAirflow);
     }
 }

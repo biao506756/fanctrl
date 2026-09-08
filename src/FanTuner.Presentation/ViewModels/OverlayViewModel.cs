@@ -149,9 +149,26 @@ public sealed partial class OverlayViewModel : ObservableObject
                 _ => $"平均 PWM {avgDuty}%"
             };
 
+            var coolingSummary = profileSummary;
+            var criticalAlert = state.Alerts?.FirstOrDefault(alert => alert.Severity == SafetyAlertSeverity.Critical);
+            var warningAlert = state.Alerts?.FirstOrDefault(alert => alert.Severity == SafetyAlertSeverity.Warning);
+            if (criticalAlert is not null)
+                coolingSummary = criticalAlert.Message;
+            else if (warningAlert is not null)
+                coolingSummary = warningAlert.Message;
+            else if (state.ControlTargets is { Count: > 0 })
+            {
+                var reason = state.ControlTargets
+                    .Select(target => target.Reason)
+                    .OrderByDescending(reason => reason is ControlDutyReason.SafetyOverTemperature or ControlDutyReason.SafetySensorLost)
+                    .ThenByDescending(reason => reason is ControlDutyReason.LoadPreCooling or ControlDutyReason.CoolingHold)
+                    .First();
+                coolingSummary = $"{FanChannelViewModel.FormatControlReason(reason)} · 平均 PWM {avgDuty}%";
+            }
+
             ControlSummary = string.IsNullOrWhiteSpace(state.SafetyMessage)
-                ? profileSummary
-                : $"{profileSummary} · {state.SafetyMessage}";
+                ? coolingSummary
+                : $"{coolingSummary} · {state.SafetyMessage}";
 
             CompactFanSummary = BuildCompactSummary(reading, fanItems);
 

@@ -4,8 +4,13 @@ public enum ControlDutyReason
 {
     Manual,
     Curve,
+    SmartAirflow,
+    DebugOverride,
     SafetyOverTemperature,
     SafetySensorLost,
     SafetyExitFallback,
-    Suspended
+    Suspended,
+    LoadPreCooling,
+    CoolingHold,
+    QuietAutomatic
 }

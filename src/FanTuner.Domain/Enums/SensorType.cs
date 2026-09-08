@@ -9,5 +9,7 @@ public enum SensorType
     Clock,
     Power,
     Current,
-    Control
+    Control,
+    Data,
+    SmallData
 }

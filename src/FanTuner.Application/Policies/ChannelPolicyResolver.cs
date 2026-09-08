@@ -14,6 +14,9 @@ public sealed class ChannelPolicyResolver
 
         if (existing is not null)
         {
+            if (fan.IsPump || fan.Role == FanRole.Pump)
+                existing.Role = FanRole.Pump;
+
             DefaultFanPolicyFactory.Normalize(existing);
             return existing;
         }

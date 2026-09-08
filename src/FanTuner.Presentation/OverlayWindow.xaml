@@ -33,37 +33,23 @@
             <!-- 紧凑条：游戏助手顶栏风格 -->
             <Border x:Name="CompactPanel" Padding="10,7" CornerRadius="6">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="FanTuner" FontSize="10" FontWeight="Bold"
+                    <TextBlock Text="FanTuner" FontSize="11" FontWeight="Bold"
                                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <Border Width="1" Height="14" Background="{DynamicResource CardStrokeColorDefaultBrush}"
                             Margin="0,0,10,0" Opacity="0.7"/>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0">
                         <Run Text="{Binding CpuTemperatureLabel}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text=" " />
                         <Run Text="{Binding CpuTemperature, StringFormat={}{0:F1}}" FontWeight="Bold"
                              Foreground="{Binding CpuTemperature, Converter={StaticResource TemperatureBrush}}"/>
                         <Run Text="°C" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
-                        <Run Text="CPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                        <Run Text="{Binding CpuClockDisplay}" FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                    </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
-                        <Run Text="GPU " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                        <Run Text="{Binding GpuCoreDisplay}" FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                    </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
-                        <Run Text="泵 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
-                        <Run Text="{Binding PumpSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource PumpBrush}"/>
-                    </TextBlock>
-                    <TextBlock FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0">
                         <Run Text="均速 " Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Run Text="{Binding AverageFanSpeedDisplay}" FontWeight="SemiBold" Foreground="{StaticResource FanRpmBrush}"/>
                     </TextBlock>
-                    <TextBlock Text="{Binding CompactFanSummary}" FontSize="10"
+                    <TextBlock Text="{Binding ControlSummary}" FontSize="11"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
@@ -76,7 +62,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="FanTuner" FontSize="13" FontWeight="Bold"
                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
-                        <TextBlock Text=" 硬件监控" FontSize="11"
+                        <TextBlock Text=" 硬件监控" FontSize="12"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                    VerticalAlignment="Bottom" Margin="0,0,0,1"/>
                     </StackPanel>
@@ -112,28 +98,36 @@
                         <TextBlock Text="{Binding Ccd2Display}" Style="{StaticResource OverlayMetricValue}"/>
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                    <StackPanel Width="110" Margin="0,0,8,0">
+                <Grid Margin="0,2,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,6">
                         <TextBlock Text="Tctl/Tdie" Style="{StaticResource OverlayMetricLabel}"/>
                         <TextBlock Text="{Binding TctlDisplay}" Style="{StaticResource OverlayMetricValue}"/>
                     </StackPanel>
-                    <StackPanel Width="110" Margin="0,0,8,0">
+                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,6">
                         <TextBlock Text="CPU 频率" Style="{StaticResource OverlayMetricLabel}"/>
                         <TextBlock Text="{Binding CpuClockDisplay}" Style="{StaticResource OverlayMetricValue}"/>
                     </StackPanel>
-                    <StackPanel Width="110">
+                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="散热均速" Style="{StaticResource OverlayMetricLabel}"/>
                         <TextBlock Style="{StaticResource OverlayMetricValue}">
                             <Run Text="{Binding AverageFanSpeedDisplay}"/>
                             <Run Text=" RPM" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontWeight="Normal"/>
                         </TextBlock>
                     </StackPanel>
-                    <StackPanel Width="110">
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,0">
                         <TextBlock Text="水泵转速" Style="{StaticResource OverlayMetricLabel}"/>
                         <TextBlock Text="{Binding PumpSpeedDisplay}" Foreground="{StaticResource PumpBrush}"
                                    Style="{StaticResource OverlayMetricValue}"/>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
 
                 <Border Style="{StaticResource OverlayDivider}"/>
 
@@ -176,13 +170,13 @@
                     <Grid>
                         <TextBlock Text="散热控制" Style="{StaticResource OverlayMetricLabel}" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding ControlSummary}" HorizontalAlignment="Right"
-                                   FontSize="10" FontWeight="SemiBold"
+                                   FontSize="11" FontWeight="SemiBold"
                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
                     </Grid>
                 </Border>
 
                 <!-- 风扇列表 -->
-                <TextBlock Margin="0,0,0,4" FontSize="10" FontWeight="Bold"
+                <TextBlock Margin="0,0,0,4" FontSize="11" FontWeight="Bold"
                            Foreground="{DynamicResource SystemAccentColorPrimaryBrush}">
                     <Run Text="风扇状态"/>
                     <Run Text="  " />
@@ -227,7 +221,7 @@
                                             <ColumnDefinition Width="40"/>
                                             <ColumnDefinition Width="72"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" FontSize="10" VerticalAlignment="Center"
+                                        <TextBlock Text="{Binding Name}" FontSize="11" VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -241,7 +235,7 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Grid.Column="1" Text="{Binding SpeedDisplay}" FontSize="10"
+                                        <TextBlock Grid.Column="1" Text="{Binding SpeedDisplay}" FontSize="11"
                                                    FontWeight="SemiBold" VerticalAlignment="Center"
                                                    FontFamily="Consolas, Segoe UI">
                                             <TextBlock.Style>
@@ -255,7 +249,7 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Grid.Column="2" Text="{Binding DutyDisplay}" FontSize="10"
+                                        <TextBlock Grid.Column="2" Text="{Binding DutyDisplay}" FontSize="11"
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
                                         <Grid Grid.Column="3" Height="6" VerticalAlignment="Center" Margin="4,0,0,0">
@@ -286,7 +280,7 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <TextBlock Text="右键切换模式 · 拖动移动" FontSize="9"
+                <TextBlock Text="右键切换模式 · 拖动移动" FontSize="10"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                            HorizontalAlignment="Right" Margin="0,6,0,0" Opacity="0.8"/>
             </StackPanel>

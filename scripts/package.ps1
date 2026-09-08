@@ -1,4 +1,4 @@
-# FanTuner 打包脚本：Release 构建并输出到仓库外层 releases 目录，按打包时间保留历史版本。
+# FanTuner 打包脚本：Release 构建并输出到项目内 releases 目录，按打包时间保留历史版本。
 # 用法: .\scripts\package.ps1
 #       .\scripts\package.ps1 -SelfContained:$false   # 依赖本机 .NET 8 运行时（体积更小）
 
@@ -13,7 +13,7 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $Project = Join-Path $RepoRoot "src\FanTuner.Presentation\FanTuner.Presentation.csproj"
-$ReleasesRoot = Join-Path (Split-Path $RepoRoot -Parent) "releases"
+$ReleasesRoot = Join-Path $RepoRoot "releases"
 
 $stamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $version = "unknown"

@@ -6,5 +6,6 @@ public enum TelemetryMetricGroup
     Gpu,
     Motherboard,
     Fan,
-    Other
+    Other,
+    Memory
 }

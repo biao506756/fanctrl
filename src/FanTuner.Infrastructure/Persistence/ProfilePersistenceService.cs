@@ -33,11 +33,15 @@ public sealed class ProfilePersistenceService : IProfilePersistence
 
     public async Task SaveAsync(ProfileStoreData data, CancellationToken cancellationToken = default)
     {
-        var normalized = ProfileConfigurationNormalizer.Normalize(data);
-        var config = await _configRepository.LoadAsync(cancellationToken);
-        config.SchemaVersion = normalized.SchemaVersion;
-        config.Profiles = normalized.Profiles.ToList();
-        config.ActiveProfileName = normalized.ActiveProfileName;
-        await _configRepository.SaveAsync(config, cancellationToken);
+        var normalized = ProfileConfigurationNormalizer.Normalize(data with
+        {
+            Profiles = data.Profiles.Select(ProfileJsonSerializer.CloneProfile).ToList()
+        });
+        await _configRepository.UpdateAsync(config =>
+        {
+            config.SchemaVersion = normalized.SchemaVersion;
+            config.Profiles = normalized.Profiles.ToList();
+            config.ActiveProfileName = normalized.ActiveProfileName;
+        }, cancellationToken);
     }
 }

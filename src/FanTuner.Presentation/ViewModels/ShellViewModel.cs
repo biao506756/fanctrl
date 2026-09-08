@@ -138,7 +138,10 @@ public partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void Exit()
     {
-        System.Windows.Application.Current.Shutdown();
+        if (System.Windows.Application.Current is App app)
+            app.RequestShutdown();
+        else
+            System.Windows.Application.Current.Shutdown();
     }
 
     [RelayCommand]

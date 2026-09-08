@@ -29,6 +29,27 @@ public sealed class TemperatureSourceResolver
         };
     }
 
+    public TemperatureResolution ResolveAvailable(TemperatureSourceMode mode, TelemetrySnapshot snapshot)
+    {
+        return mode switch
+        {
+            TemperatureSourceMode.CpuCcdAverage => FromCpuSnapshot(snapshot),
+            TemperatureSourceMode.CpuPackage => FromAvailableSensor(snapshot, FindCpuPackage),
+            TemperatureSourceMode.GpuCore => FromAvailableSensor(snapshot, FindGpuCore),
+            TemperatureSourceMode.GpuHotspot => FromAvailableSensor(snapshot, FindGpuHotspot),
+            TemperatureSourceMode.Chipset => FromAvailableSensor(snapshot, FindChipset),
+            TemperatureSourceMode.Motherboard => FromAvailableSensor(snapshot, FindMotherboard),
+            TemperatureSourceMode.Vrm => FromAvailableSensor(snapshot, FindVrm),
+            TemperatureSourceMode.MaxCpuGpu => ResolveMax(
+                FromCpuSnapshot(snapshot),
+                FromAvailableSensor(snapshot, FindGpuCore)),
+            TemperatureSourceMode.MaxAll => ResolveAvailableMaxAll(snapshot),
+            TemperatureSourceMode.Fixed => new TemperatureResolution(50f, true, "固定"),
+            TemperatureSourceMode.CustomSensor => FromCpuSnapshot(snapshot),
+            _ => FromCpuSnapshot(snapshot)
+        };
+    }
+
     private static TemperatureResolution FromCpuSnapshot(TelemetrySnapshot snapshot)
     {
         var cpu = snapshot.CpuTemperature;
@@ -39,10 +60,21 @@ public sealed class TemperatureSourceResolver
         TelemetrySnapshot snapshot,
         Func<IReadOnlyList<SensorReading>, float?> finder)
     {
-        var value = finder(snapshot.Sensors);
+        var value = finder(snapshot.Sensors.Where(sensor => sensor.IsValid).ToList());
         return value is > 0 and < 110
             ? new TemperatureResolution(value.Value, true, "传感器")
             : FromCpuSnapshot(snapshot);
+    }
+
+    private static TemperatureResolution FromAvailableSensor(
+        TelemetrySnapshot snapshot,
+        Func<IReadOnlyList<SensorReading>, float?> finder)
+    {
+        var sensors = snapshot.Sensors.Where(sensor => sensor.IsValid).ToList();
+        var value = finder(sensors);
+        return value is > 0 and < 110
+            ? new TemperatureResolution(value.Value, true, "传感器")
+            : new TemperatureResolution(0f, false, "未提供");
     }
 
     private static TemperatureResolution ResolveMax(TemperatureResolution a, TemperatureResolution b)
@@ -68,6 +100,18 @@ public sealed class TemperatureSourceResolver
             return FromCpuSnapshot(snapshot);
 
         return new TemperatureResolution(temps.Max(), true, "最高温");
+    }
+
+    private static TemperatureResolution ResolveAvailableMaxAll(TelemetrySnapshot snapshot)
+    {
+        var temps = snapshot.Sensors
+            .Where(s => s is { Type: SensorType.Temperature, IsValid: true, Value: > 0 and < 110 })
+            .Select(s => s.Value)
+            .ToList();
+
+        return temps.Count == 0
+            ? new TemperatureResolution(0f, false, "未提供")
+            : new TemperatureResolution(temps.Max(), true, "最高温");
     }
 
     private static float? FindCpuPackage(IReadOnlyList<SensorReading> sensors)
@@ -98,7 +142,10 @@ public sealed class TemperatureSourceResolver
     private static float? FindMotherboard(IReadOnlyList<SensorReading> sensors)
         => sensors.FirstOrDefault(s =>
             s.Type == SensorType.Temperature
-            && s.HardwareName.Contains("Motherboard", StringComparison.OrdinalIgnoreCase))?.Value;
+            && (s.HardwareName.Contains("Motherboard", StringComparison.OrdinalIgnoreCase)
+                || (s.Identifier.StartsWith("/lpc/", StringComparison.OrdinalIgnoreCase)
+                    && (s.Name.Equals("System", StringComparison.OrdinalIgnoreCase)
+                        || s.Name.Equals("Motherboard", StringComparison.OrdinalIgnoreCase)))))?.Value;
 
     private static float? FindVrm(IReadOnlyList<SensorReading> sensors)
         => sensors.FirstOrDefault(s =>

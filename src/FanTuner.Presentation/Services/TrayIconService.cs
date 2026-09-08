@@ -38,7 +38,13 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add("显示/隐藏浮窗", null, (_, _) => ToggleOverlay());
         menu.Items.Add("-");
         menu.Items.Add("关于 FanTuner", null, (_, _) => _shell.ShowAboutCommand.Execute(null));
-        menu.Items.Add("退出", null, (_, _) => System.Windows.Application.Current.Shutdown());
+        menu.Items.Add("退出", null, (_, _) =>
+        {
+            if (System.Windows.Application.Current is App app)
+                app.RequestShutdown();
+            else
+                System.Windows.Application.Current.Shutdown();
+        });
         _notifyIcon.ContextMenuStrip = menu;
         _notifyIcon.DoubleClick += (_, _) => ShowMainWindow();
 

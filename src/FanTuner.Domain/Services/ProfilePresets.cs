@@ -8,6 +8,7 @@ public enum ProfilePresetKind
     Quiet,
     Balanced,
     Performance,
+    Smart,
     PumpFixed
 }
 
@@ -18,14 +19,16 @@ public static class ProfilePresets
         ProfilePresetKind.Quiet,
         ProfilePresetKind.Balanced,
         ProfilePresetKind.Performance,
+        ProfilePresetKind.Smart,
         ProfilePresetKind.PumpFixed
     ];
 
     public static string GetDisplayName(ProfilePresetKind kind) => kind switch
     {
-        ProfilePresetKind.Quiet => "静音",
-        ProfilePresetKind.Balanced => "均衡",
-        ProfilePresetKind.Performance => "性能",
+        ProfilePresetKind.Quiet => "安静自动",
+        ProfilePresetKind.Balanced => "普通自动",
+        ProfilePresetKind.Performance => "性能自动",
+        ProfilePresetKind.Smart => "智能自动",
         ProfilePresetKind.PumpFixed => "水泵固定",
         _ => kind.ToString()
     };
@@ -37,6 +40,7 @@ public static class ProfilePresets
             ProfilePresetKind.Quiet => CreateQuietProfile(name),
             ProfilePresetKind.Balanced => CreateBalancedProfile(name),
             ProfilePresetKind.Performance => CreatePerformanceProfile(name),
+            ProfilePresetKind.Smart => CreateSmartProfile(name),
             ProfilePresetKind.PumpFixed => CreatePumpFixedProfile(name),
             _ => CreateBalancedProfile(name)
         };
@@ -103,6 +107,15 @@ public static class ProfilePresets
         Mode = ControlMode.Curve,
         ManualDuty = 70,
         FanCurves = [CreatePerformanceCurve()]
+    };
+
+    private static ControlProfile CreateSmartProfile(string name) => new()
+    {
+        Name = name,
+        Mode = ControlMode.Curve,
+        ManualDuty = 50,
+        FanCurves = [DefaultFanCurves.CreateBalancedCurve()],
+        UseSmartAirflow = true
     };
 
     private static ControlProfile CreatePumpFixedProfile(string name) => new()

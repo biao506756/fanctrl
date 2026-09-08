@@ -1,5 +1,6 @@
 using FanTuner.Application;
 using FanTuner.Application.ControlLoop;
+using FanTuner.Application.Diagnostics;
 using FanTuner.Application.History;
 using FanTuner.Application.Policies;
 using FanTuner.Application.Profiles;
@@ -45,6 +46,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<FanActuator>();
         services.AddSingleton<ControlStateBuilder>();
         services.AddSingleton<TelemetryHistoryBuffer>();
+        services.AddSingleton<FanDebugSessionService>();
         services.AddSingleton<ControlEngine>();
 
         return services;

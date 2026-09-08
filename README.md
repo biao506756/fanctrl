@@ -28,7 +28,7 @@ Requires administrator privileges for hardware access on most systems.
 
 ## Package (installer)
 
-Build a Windows **Setup.exe** installer (choose install folder, desktop shortcut, uninstaller). Output goes to the sibling `releases/` directory:
+Build a Windows **Setup.exe** installer (choose install folder, desktop shortcut, uninstaller). Output goes to the project `releases/` directory:
 
 ```powershell
 .\scripts\build-installer.ps1
@@ -37,8 +37,8 @@ Build a Windows **Setup.exe** installer (choose install folder, desktop shortcut
 Output example:
 
 ```
-..\releases\FanTuner_Setup_v0.2.0_2026-07-07_09-41-39.exe
-..\releases\FanTuner_Setup_latest.exe
+releases\FanTuner_Setup_v0.2.0_2026-07-07_09-41-39.exe
+releases\FanTuner_Setup_latest.exe
 ```
 
 - First run installs **Inno Setup 6** via winget if it is not already present.
@@ -61,7 +61,7 @@ For a timestamped folder build without setup wizard:
 .\scripts\package.ps1
 ```
 
-Each run creates `FanTuner_v{version}_{yyyy-MM-dd_HH-mm-ss}\` under `..\releases\`; `releases\latest` points to the newest folder.
+Each run creates `FanTuner_v{version}_{yyyy-MM-dd_HH-mm-ss}\` under `releases\`; `releases\latest` points to the newest folder.
 
 ## Icons
 

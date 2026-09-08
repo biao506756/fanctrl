@@ -19,6 +19,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<OverlayViewModel>();
         services.AddSingleton<OverlayWindowService>();
         services.AddSingleton<HistoryViewModel>();
+        services.AddSingleton<FanDebugPanelViewModel>();
         services.AddSingleton<HardwareDiagnosticsViewModel>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainViewModel>();

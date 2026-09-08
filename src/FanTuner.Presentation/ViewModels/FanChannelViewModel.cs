@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FanTuner.Application.Profiles;
+using FanTuner.Application.Policies;
 using FanTuner.Domain.Enums;
 using FanTuner.Domain.Services;
 using FanTuner.Domain.ValueObjects;
@@ -14,6 +15,8 @@ public sealed partial class FanChannelViewModel : ObservableObject
     public string RoleDisplay => FanRoleDisplay.Format(Role);
     public bool IsPump => Role == FanRole.Pump;
     public bool IsCurveMode => Mode == ControlMode.Curve;
+    public double ManualDutyMinimum => Math.Max(MinimumDuty, IsPump ? DefaultFanPolicyFactory.PumpMinimumDuty : (byte)20);
+    public int EditRevision { get; private set; }
 
     [ObservableProperty]
     private string _displayName = string.Empty;
@@ -29,6 +32,18 @@ public sealed partial class FanChannelViewModel : ObservableObject
 
     [ObservableProperty]
     private byte _minimumDuty;
+
+    [ObservableProperty]
+    private AirflowRole _airflowRole;
+
+    [ObservableProperty]
+    private FanMountLocation _mountLocation;
+
+    [ObservableProperty]
+    private int _airflowDutyOffset;
+
+    [ObservableProperty]
+    private byte _currentDuty;
 
     [ObservableProperty]
     private string _speedDisplay = "—";
@@ -54,8 +69,15 @@ public sealed partial class FanChannelViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDirty;
 
-    public IReadOnlyList<ControlModeOption> ModeOptions { get; } = ControlModeOption.All;
+    [ObservableProperty]
+    private string _saveStatusText = "已保存";
+
+    public IReadOnlyList<ControlModeOption> ModeOptions => IsPump
+        ? ControlModeOption.All.Where(option => option.Mode == ControlMode.Manual).ToList()
+        : ControlModeOption.All;
     public IReadOnlyList<TemperatureSourceOption> TemperatureSourceOptions { get; } = TemperatureSourceOption.All;
+    public IReadOnlyList<AirflowRoleOption> AirflowRoleOptions { get; } = AirflowRoleOption.All;
+    public IReadOnlyList<FanMountLocationOption> MountLocationOptions { get; } = FanMountLocationOption.All;
 
     public ControlModeOption? SelectedModeOption
     {
@@ -84,9 +106,40 @@ public sealed partial class FanChannelViewModel : ObservableObject
         }
     }
 
+    public AirflowRoleOption? SelectedAirflowRole
+    {
+        get => AirflowRoleOptions.FirstOrDefault(option => option.Role == AirflowRole);
+        set
+        {
+            if (value is null || value.Role == AirflowRole)
+                return;
+            AirflowRole = value.Role;
+            OnPropertyChanged();
+            MarkDirty();
+        }
+    }
+
+    public FanMountLocationOption? SelectedMountLocation
+    {
+        get => MountLocationOptions.FirstOrDefault(option => option.Location == MountLocation);
+        set
+        {
+            if (value is null || value.Location == MountLocation)
+                return;
+            MountLocation = value.Location;
+            OnPropertyChanged();
+            MarkDirty();
+        }
+    }
+
     partial void OnManualDutyChanged(byte value) => MarkDirty();
+    partial void OnDisplayNameChanged(string value) => MarkDirty();
+    partial void OnAirflowRoleChanged(AirflowRole value) => MarkDirty();
+    partial void OnMountLocationChanged(FanMountLocation value) => MarkDirty();
+    partial void OnAirflowDutyOffsetChanged(int value) => MarkDirty();
     partial void OnMinimumDutyChanged(byte value)
     {
+        OnPropertyChanged(nameof(ManualDutyMinimum));
         RefreshCurveValidation();
         MarkDirty();
     }
@@ -108,21 +161,39 @@ public sealed partial class FanChannelViewModel : ObservableObject
 
     public void RefreshCurvePreview(float temperatureCelsius)
     {
-        if (EditingCurve is null)
-        {
-            CurvePreviewText = string.Empty;
-            return;
-        }
-
-        if (temperatureCelsius <= 0)
-        {
-            CurvePreviewText = DefaultFanCurves.DescribeCurve(EditingCurve);
-            return;
-        }
-
-        var duty = FanCurveCalculator.CalculateDuty(EditingCurve, temperatureCelsius);
-        CurvePreviewText = $"当前 {temperatureCelsius:F0}°C → 目标 PWM {duty}%";
+        // Kept for design previews; runtime targets come from Application.
+        CurvePreviewText = EditingCurve is null ? string.Empty : DefaultFanCurves.DescribeCurve(EditingCurve);
     }
+
+    public void RefreshControlPreview(FanControlTarget? target)
+    {
+        if (target is null)
+        {
+            CurvePreviewText = "等待控制状态";
+            return;
+        }
+
+        var source = target.TemperatureCelsius is { } temperature
+            ? $"{target.TemperatureSource ?? "温度"} {temperature:F0}°C · "
+            : string.Empty;
+        CurvePreviewText = $"{source}{FormatControlReason(target.Reason)} · 目标 PWM {target.TargetDuty}%";
+    }
+
+    public static string FormatControlReason(ControlDutyReason reason) => reason switch
+    {
+        ControlDutyReason.Manual => "手动固定",
+        ControlDutyReason.Curve => "温度曲线",
+        ControlDutyReason.SmartAirflow => "智能风道",
+        ControlDutyReason.DebugOverride => "临时调试",
+        ControlDutyReason.LoadPreCooling => "负载预散热",
+        ControlDutyReason.CoolingHold => "余热缓降",
+        ControlDutyReason.QuietAutomatic => "静音自动",
+        ControlDutyReason.Suspended => "控制已暂停",
+        ControlDutyReason.SafetyOverTemperature => "过温保护",
+        ControlDutyReason.SafetySensorLost => "温度异常保护",
+        ControlDutyReason.SafetyExitFallback => "退出保护",
+        _ => "自动调速"
+    };
 
     public void RefreshCurveValidation()
     {
@@ -141,14 +212,31 @@ public sealed partial class FanChannelViewModel : ObservableObject
             : string.Join(" · ", result.Errors);
     }
 
-    public void MarkDirty() => IsDirty = true;
+    public void MarkDirty()
+    {
+        EditRevision++;
+        IsDirty = true;
+        SaveStatusText = "有未应用的修改";
+    }
 
-    public void MarkClean() => IsDirty = false;
+    public void MarkClean()
+    {
+        IsDirty = false;
+        SaveStatusText = "已保存";
+    }
+
+    public void MarkAppliedPendingSave()
+    {
+        IsDirty = true;
+        SaveStatusText = "已应用 · 正在保存";
+    }
 
     public void RefreshEditorBindings()
     {
         OnPropertyChanged(nameof(SelectedModeOption));
         OnPropertyChanged(nameof(SelectedTemperatureSource));
+        OnPropertyChanged(nameof(SelectedAirflowRole));
+        OnPropertyChanged(nameof(SelectedMountLocation));
         OnPropertyChanged(nameof(IsCurveMode));
     }
 }

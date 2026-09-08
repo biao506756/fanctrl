@@ -38,7 +38,7 @@ public sealed class LibreHardwareSensorProvider : ISensorProvider
 
         foreach (var sensor in hardware.Sensors)
         {
-            if (sensor.Value is null)
+            if (sensor.Value is not { } value)
                 continue;
 
             if (!TryMapSensorType(sensor.SensorType, out var type))
@@ -50,8 +50,8 @@ public sealed class LibreHardwareSensorProvider : ISensorProvider
                 Name = sensor.Name,
                 HardwareName = hardware.Name,
                 Type = type,
-                Value = sensor.Value.Value,
-                IsValid = true
+                Value = value,
+                IsValid = float.IsFinite(value)
             });
         }
     }
@@ -84,6 +84,12 @@ public sealed class LibreHardwareSensorProvider : ISensorProvider
                 return true;
             case LhmSensorType.Control:
                 type = DomainSensorType.Control;
+                return true;
+            case LhmSensorType.Data:
+                type = DomainSensorType.Data;
+                return true;
+            case LhmSensorType.SmallData:
+                type = DomainSensorType.SmallData;
                 return true;
             default:
                 type = default;

@@ -13,15 +13,18 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1">
             <Grid x:Name="ChartHost" ClipToBounds="True" Background="Transparent"
+                  Focusable="True" KeyboardNavigation.TabIndex="0"
+                  AutomationProperties.Name="风扇温度与 PWM 曲线编辑器"
                   MouseLeftButtonDown="ChartHost_MouseLeftButtonDown"
                   MouseMove="ChartHost_MouseMove"
                   MouseLeftButtonUp="ChartHost_MouseLeftButtonUp"
-                  MouseRightButtonDown="ChartHost_MouseRightButtonDown">
+                  MouseRightButtonDown="ChartHost_MouseRightButtonDown"
+                  KeyDown="ChartHost_KeyDown">
                 <Canvas x:Name="ChartCanvas" IsHitTestVisible="False"/>
             </Grid>
         </Border>
-        <TextBlock Grid.Row="1" x:Name="HintText" Margin="0,4,0,0" FontSize="10"
+        <TextBlock Grid.Row="1" x:Name="HintText" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                   Text="拖动圆点编辑 · 双击空白处添加 · 右键删除点"/>
+                   Text="拖动或双击编辑 · ←/→ 选点 · ↑/↓ 调 PWM · Ctrl+←/→ 调温度 · Delete 删除"/>
     </Grid>
 </UserControl>

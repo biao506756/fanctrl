@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,26 +17,28 @@ public partial class MetricChartControl : System.Windows.Controls.UserControl
 
     public static readonly DependencyProperty MinValueProperty =
         DependencyProperty.Register(nameof(MinValue), typeof(float), typeof(MetricChartControl),
-            new PropertyMetadata(0f, OnValuesChanged));
+            new PropertyMetadata(0f, OnVisualPropertyChanged));
 
     public static readonly DependencyProperty MaxValueProperty =
         DependencyProperty.Register(nameof(MaxValue), typeof(float), typeof(MetricChartControl),
-            new PropertyMetadata(100f, OnValuesChanged));
+            new PropertyMetadata(100f, OnVisualPropertyChanged));
 
     public static readonly DependencyProperty ValueSuffixProperty =
         DependencyProperty.Register(nameof(ValueSuffix), typeof(string), typeof(MetricChartControl),
-            new PropertyMetadata(string.Empty, OnValuesChanged));
+            new PropertyMetadata(string.Empty, OnVisualPropertyChanged));
 
     public static readonly DependencyProperty StrokeBrushProperty =
         DependencyProperty.Register(nameof(StrokeBrush), typeof(System.Windows.Media.Brush), typeof(MetricChartControl),
-            new PropertyMetadata(new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x94, 0xE2, 0xD5)), OnValuesChanged));
+            new PropertyMetadata(new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x94, 0xE2, 0xD5)), OnVisualPropertyChanged));
 
-    private INotifyCollectionChanged? _subscribed;
+    private readonly ObservableSeriesObserver _seriesObserver;
 
     public MetricChartControl()
     {
+        _seriesObserver = new ObservableSeriesObserver(Redraw);
         InitializeComponent();
-        Loaded += (_, _) => Redraw();
+        Loaded += (_, _) => _seriesObserver.Observe(Values);
+        Unloaded += (_, _) => _seriesObserver.Observe(null);
         SizeChanged += (_, _) => Redraw();
     }
 
@@ -76,17 +77,14 @@ public partial class MetricChartControl : System.Windows.Controls.UserControl
         if (d is not MetricChartControl chart)
             return;
 
-        if (chart._subscribed is not null)
-            chart._subscribed.CollectionChanged -= chart.OnCollectionChanged;
-
-        chart._subscribed = e.NewValue as INotifyCollectionChanged;
-        if (chart._subscribed is not null)
-            chart._subscribed.CollectionChanged += chart.OnCollectionChanged;
-
-        chart.Redraw();
+        chart._seriesObserver.Observe(e.NewValue as IEnumerable<float>);
     }
 
-    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => Redraw();
+    private static void OnVisualPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is MetricChartControl chart)
+            chart._seriesObserver.RefreshVisual();
+    }
 
     private void Redraw()
     {
@@ -112,7 +110,10 @@ public partial class MetricChartControl : System.Windows.Controls.UserControl
 
         var data = Values?.ToList() ?? [];
         if (data.Count == 0)
+        {
+            DrawEmptyState(width, height);
             return;
+        }
 
         var points = new PointCollection();
         for (var i = 0; i < data.Count; i++)
@@ -146,7 +147,7 @@ public partial class MetricChartControl : System.Windows.Controls.UserControl
             var label = new TextBlock
             {
                 Text = $"{labels[i]:F0}{ValueSuffix}",
-                FontSize = 10,
+                FontSize = 11,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
             };
             Canvas.SetLeft(label, 2);
@@ -165,5 +166,18 @@ public partial class MetricChartControl : System.Windows.Controls.UserControl
         var clamped = Math.Clamp(value, min, max);
         var ratio = (clamped - min) / (max - min);
         return plotHeight * (1 - ratio);
+    }
+
+    private void DrawEmptyState(double width, double height)
+    {
+        var label = new TextBlock
+        {
+            Text = "等待采样数据",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x93, 0x99, 0xB2))
+        };
+        Canvas.SetLeft(label, Math.Max(36, width / 2 - 42));
+        Canvas.SetTop(label, Math.Max(8, height / 2 - 10));
+        ChartCanvas.Children.Add(label);
     }
 }

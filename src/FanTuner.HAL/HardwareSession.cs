@@ -15,7 +15,7 @@ public sealed class HardwareSession : IHardwareSession
         IsControllerEnabled = true,
         IsStorageEnabled = false,
         IsNetworkEnabled = false,
-        IsMemoryEnabled = false,
+        IsMemoryEnabled = true,
         IsPsuEnabled = false
     };
 

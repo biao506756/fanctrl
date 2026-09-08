@@ -35,6 +35,32 @@ public sealed class TemperatureSourceResolverTests
     }
 
     [Fact]
+    public void Resolve_MaxCpuGpu_ignores_an_invalid_gpu_temperature()
+    {
+        var snapshot = new TelemetrySnapshot(
+            [
+                new SensorReading
+                {
+                    Identifier = "gpu/core",
+                    Name = "GPU Core",
+                    HardwareName = "GPU",
+                    Type = SensorType.Temperature,
+                    Value = 99f,
+                    IsValid = false
+                }
+            ],
+            new CpuTemperatureSnapshot(52f, "CCD 平均"),
+            [],
+            [],
+            DateTimeOffset.UtcNow);
+
+        var result = _resolver.Resolve(TemperatureSourceMode.MaxCpuGpu, snapshot);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(52f, result.Value);
+    }
+
+    [Fact]
     public void Resolve_Fixed_returns_valid_constant()
     {
         var snapshot = new TelemetrySnapshot(

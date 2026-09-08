@@ -10,5 +10,6 @@
     <Project Path="tests/FanTuner.Application.Tests/FanTuner.Application.Tests.csproj" />
     <Project Path="tests/FanTuner.Domain.Tests/FanTuner.Domain.Tests.csproj" />
     <Project Path="tests/FanTuner.HAL.Tests/FanTuner.HAL.Tests.csproj" />
+    <Project Path="tests/FanTuner.Presentation.Tests/FanTuner.Presentation.Tests.csproj" />
   </Folder>
 </Solution>
